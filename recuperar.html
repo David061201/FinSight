@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recuperar contraseña | OppCartera</title>
+ 
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+ 
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/auth-shared.css">
+  <link rel="stylesheet" href="css/recuperar.css">
+</head>
+<body>
+  <button class="auth-theme-btn" id="recThemeBtn" onclick="authToggleTema()" title="Cambiar modo">🌙</button>
+ 
+  <div class="box">
+ 
+    <!-- ── Cabecera con pasos ── -->
+    <div class="box-header">
+      <div class="box-logo">
+        <img id="recLogo" src="logo.png" alt="OppTech" style="height:70px;object-fit:contain;">
+      </div>
+      <div class="steps">
+        <div class="step active" id="step1">
+          <div class="step-num" id="sn1">1</div>
+          <span>Ingresa correo</span>
+        </div>
+        <div class="step" id="step2" style="padding-left:12px;">
+          <div class="step-num" id="sn2">2</div>
+          <span>Revisa tu email</span>
+        </div>
+        <div class="step" id="step3" style="padding-left:12px;">
+          <div class="step-num" id="sn3">3</div>
+          <span>Listo</span>
+        </div>
+      </div>
+    </div>
+ 
+    <div class="box-body">
+ 
+      <!-- ── PASO 1: Ingresar correo ── -->
+      <div class="screen active" id="screen1">
+        <div class="screen-title">¿Olvidaste tu contraseña?</div>
+        <div class="screen-sub">
+          Ingresa el correo electrónico con el que te registraste y te enviaremos
+          un enlace para crear una nueva contraseña.
+        </div>
+ 
+        <div class="msg msg-err" id="err1"></div>
+ 
+        <div class="fg">
+          <label class="flabel">Correo electrónico</label>
+          <input class="fc" type="email" id="emailInput"
+            placeholder="usuario@empresa.com"
+            autocomplete="email">
+        </div>
+ 
+        <button class="btn-pri" id="btnEnviar" onclick="enviarEnlace()">
+          <span class="btn-text">Enviar enlace de recuperación</span>
+          <div class="spinner"></div>
+        </button>
+ 
+        <div class="back-link">
+          <a href="index.html">← Volver al inicio de sesión</a>
+        </div>
+      </div>
+ 
+      <!-- ── PASO 2: Email enviado ── -->
+      <div class="screen" id="screen2">
+        <span class="screen-icon">📧</span>
+        <div class="screen-title">Revisa tu correo</div>
+        <div class="screen-sub">Enviamos el enlace a:</div>
+        <div style="text-align:center; margin-bottom:16px;">
+          <span class="email-highlight" id="emailMostrado"></span>
+        </div>
+ 
+        <div class="detail-box">
+          <strong>¿Qué hacer ahora?</strong><br>
+          1. Abre tu bandeja de entrada.<br>
+          2. Busca un correo de <strong>noreply@proyecto-oppcartera.firebaseapp.com</strong>.<br>
+          3. Haz clic en el enlace <em>"Restablecer contraseña"</em>.<br>
+          4. El enlace expira en <strong>24 horas</strong>.<br><br>
+          <strong>¿No lo ves?</strong> Revisa la carpeta de spam o correo no deseado.
+        </div>
+ 
+        <button class="btn-pri" id="btnReenviar" onclick="reenviarEnlace()">
+          <span class="btn-text">📨 Reenviar enlace</span>
+          <div class="spinner"></div>
+        </button>
+ 
+        <div class="back-link" style="margin-top:14px;">
+          <a href="index.html">← Volver al inicio de sesión</a>
+        </div>
+      </div>
+ 
+      <!-- ── PASO 3: Confirmación final ── -->
+      <div class="screen" id="screen3">
+        <span class="screen-icon">✅</span>
+        <div class="screen-title" style="color:var(--ok);">¡Enlace enviado!</div>
+        <div class="screen-sub">
+          El enlace de recuperación fue enviado correctamente. Cuando hagas clic en él,
+          Firebase te llevará a una página para crear tu nueva contraseña.
+        </div>
+ 
+        <div class="detail-box">
+          Una vez que restablezcas tu contraseña, regresa aquí para iniciar sesión
+          con tus nuevas credenciales.
+        </div>
+ 
+        <a href="index.html">
+          <button class="btn-pri" style="margin-bottom:0;">
+            <span class="btn-text">Ir al inicio de sesión →</span>
+          </button>
+        </a>
+      </div>
+ 
+    </div>
+  </div>
+ 
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="js/config.js"></script>
+ 
+  <!-- Lógica -->
+  <script src="js/recuperar.js"></script>
+ 
+  <script src="js/auth-pages.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+/* ══════════════════════════════════════════════════════
+   auth-shared.css — Variables y estilos compartidos
+   para páginas de autenticación (register, recuperar)
+   ══════════════════════════════════════════════════════ */
+
+/* ── Variables de tema ────────────────────────────────── */
+:root {
+  --bg0: #030b18; --bg1: #060f20; --bg2: #091528; --bg3: #0d1d35;
+  --card: #0a1525; --border: #192e4a; --border2: #243f63;
+  --teal: #00d4de; --teal-dim: rgba(0,212,222,.13);
+  --t0: #eef6ff; --t1: #c0d9ef; --t2: #7aa3c4; --t3: #3f6685;
+  --err: #f04f4f; --ok: #0ecb81;
+  --r: 8px; --r2: 12px; --sh: 0 4px 24px rgba(0,0,0,.45);
+}
+body.light {
+  --bg0: #f0f4f8; --bg1: #e8eef5; --bg2: #ffffff; --bg3: #f5f8fc;
+  --card: #ffffff; --border: #d0dcea; --border2: #b8cde0;
+  --teal: #0098a6; --teal-dim: rgba(0,152,166,.12);
+  --t0: #0a1628; --t1: #1a3a5c; --t2: #3a6080; --t3: #8faec8;
+  --err: #c0392b; --ok: #0a8f5a;
+  --sh: 0 4px 16px rgba(0,0,0,.10);
+}
+
+/* ── Botón toggle de tema (flotante, páginas auth) ───── */
+.auth-theme-btn {
+  position: fixed; top: 14px; right: 16px;
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--border2); background: var(--bg3);
+  color: var(--t2); font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: .2s; z-index: 999; box-shadow: var(--sh);
+}
+.auth-theme-btn:hover {
+  background: var(--teal-dim); color: var(--teal); border-color: var(--teal);
+}

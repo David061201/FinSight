@@ -1,0 +1,2594 @@
+<!DOCTYPE html>
+<html lang="es">
+ 
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OppCartera v2 | Opportuna Consultorías SAS</title>
+ 
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap"
+    rel="stylesheet">
+ 
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/styles.css">
+ 
+  <!-- Librerías externas -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <!-- jsPDF para reportes -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+</head>
+
+<body>
+ 
+  <!-- ══ PANTALLA DE CARGA (mientras Firebase verifica sesión) ══ -->
+  <div id="loadingScreen" style="position:fixed;inset:0;z-index:9999;
+    background:var(--bg1);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:20px;">
+    <img src="logo.png" alt="OppTech" style="height:64px;object-fit:contain;opacity:.9;">
+    <div style="display:flex;gap:8px;align-items:center;">
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--teal);
+        animation:ldot 1.2s ease-in-out infinite;"></div>
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--teal);
+        animation:ldot 1.2s ease-in-out .2s infinite;"></div>
+      <div style="width:8px;height:8px;border-radius:50%;background:var(--teal);
+        animation:ldot 1.2s ease-in-out .4s infinite;"></div>
+    </div>
+
+  </div>
+  <!-- Script inline: aplica tema ANTES de pintar la UI para evitar flash -->
+  <script>
+    (function(){ const t=localStorage.getItem('opp_tema'); if(t==='light') document.body.classList.add('light'); })();
+  </script>
+ 
+  <!-- ══ LOGIN ══════════════════════════════════════════ -->
+  <div id="loginScreen" style="display:none;">
+    <div class="login-box">
+      <!-- Botón toggle tema -->
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button id="loginThemeBtn" onclick="toggleTema()"
+          style="width:32px;height:32px;border-radius:50%;
+            border:1px solid var(--border2);background:var(--bg3);
+            color:var(--t2);font-size:15px;cursor:pointer;
+            display:flex;align-items:center;justify-content:center;transition:.2s;"
+          title="Cambiar modo claro/oscuro">🌙</button>
+      </div>
+      <div class="login-logo">
+        <img id="loginLogo" src="logo.png" alt="OppTech logo"
+          style="height:70px;object-fit:contain;">
+      </div>
+      <div class="login-sub" style="font-size:16px;font-family:'Outfit',sans-serif;font-weight:800;color:var(--t0);margin-bottom:10px;">OppCartera</div>
+      <div class="login-sub" style="margin-bottom:26px;font-size:13px;
+        font-weight:600;color:var(--teal);letter-spacing:.2px;">
+        Gestión inteligente de cartera con IA
+      </div>
+      <div class="login-err" id="loginErr"></div>
+ 
+      <!-- Campos email/contraseña -->
+      <div class="fg">
+        <label class="flabel">Correo electrónico</label>
+        <input class="fc" type="email" id="loginEmail" placeholder="usuario@empresa.com" autocomplete="username">
+      </div>
+      <div class="fg">
+        <label class="flabel">Contraseña</label>
+        <input class="fc" type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password">
+      </div>
+      <button class="login-btn" id="loginBtn" onclick="doLogin()">Ingresar</button>
+      <div style="text-align:center;margin-top:12px;margin-bottom:4px;">
+        <a onclick="window.location.href='recuperar.html?email='+encodeURIComponent(document.getElementById('loginEmail').value)"
+          style="font-size:12px;color:var(--teal);text-decoration:none;cursor:pointer;">
+          ¿Olvidaste tu contraseña?
+        </a>
+      </div>
+      <div class="login-divider"><span>o continúa con</span></div>
+      <button class="btn-google" id="btnGoogle" onclick="doLoginGoogle()">
+        <svg width="18" height="18" viewBox="0 0 48 48" style="flex-shrink:0;">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.36-8.16 2.36-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        Continuar con Google
+      </button>
+ 
+      <div class="reg-footer">
+        ¿No tienes cuenta? <a href="register.html">Regístrate aquí</a>
+      </div>
+      <div style="text-align:center;margin-top:20px;padding-top:14px;
+        border-top:1px solid var(--border);
+        font-size:11px;color:var(--t3);letter-spacing:.3px;">
+        © 2026 Opportuna Consultorías SAS
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL CERRAR SESIÓN ═════════════════════════════ -->
+  <div class="overlay" id="mLogout">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-body" style="padding:28px 24px;text-align:center;">
+        <div style="font-size:40px;margin-bottom:14px;">👋</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:17px;font-weight:800;color:var(--t0);margin-bottom:8px;">
+          ¿Cerrar sesión?
+        </div>
+        <div style="font-size:13px;color:var(--t3);margin-bottom:24px;line-height:1.5;">
+          Tu sesión se cerrará en este dispositivo.<br>Tus datos están guardados en la nube.
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" style="flex:1;justify-content:center;"
+            onclick="closeM('mLogout')">Cancelar</button>
+          <button class="btn btn-del" style="flex:1;justify-content:center;"
+            onclick="confirmarLogout()">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ APP ════════════════════════════════════════════ -->
+  <div id="appShell" style="display:none">
+ 
+    <!-- Header -->
+    <header class="header">
+ 
+      <!-- Logo izquierda -->
+      <div class="h-logo">
+        <img id="headerLogo" src="logo.png" alt="OppTech logo"
+          style="height:60px;object-fit:contain;">
+      </div>
+ 
+      <!-- Empresa centrada -->
+      <div class="h-empresa-center">
+        <div class="h-empresa-nombre" onclick="abrirSelectorEmpresa()"
+          style="cursor:pointer;">
+          <span id="empNombre">—</span>
+          <span style="font-size:10px;color:var(--t3);">▾</span>
+        </div>
+        <div class="h-empresa-nit" id="empNit">—</div>
+      </div>
+ 
+      <!-- Sync + toggle derecha -->
+      <div class="h-right" style="display:flex;align-items:center;gap:10px;">
+        <div class="h-sync">
+          <div class="sync-dot"></div><span id="syncLbl">Sincronizado</span>
+        </div>
+        <button id="themeToggle" onclick="toggleTema()" title="Cambiar modo claro/oscuro">🌙</button>
+      </div>
+    </header>
+ 
+    <!-- Sidebar izquierdo -->
+    <aside class="sidebar">
+      <nav class="nav" id="mainNav">
+        <button class="nav-btn active" data-tab="dashboard">📊 Estado de Cartera</button>
+        <button class="nav-btn" data-tab="cobrar">💰 Por Cobrar</button>
+        <button class="nav-btn" data-tab="pagar">📤 Por Pagar</button>
+        <button class="nav-btn" data-tab="terceros">🏢 Terceros</button>
+        <button class="nav-btn" data-tab="edades">📅 Cartera Edades</button>
+        <button class="nav-btn" data-tab="indicadores">📈 Indicadores</button>
+        <button class="nav-btn" data-tab="conciliacion">🏦 Conciliación</button>
+        <button class="nav-btn" data-tab="asistente">🤖 Asistente IA</button>
+        <button class="nav-btn" data-tab="auditoria" id="navAudit">🔍 Auditoría</button>
+      </nav>
+      <div class="nav-bottom">
+        <button class="nav-btn" data-tab="config" id="navConfig">⚙️ Configuración</button>
+        <div style="display:flex;align-items:center;gap:0;border-radius:var(--r);
+          border:1px solid transparent;overflow:hidden;margin-top:2px;">
+          <!-- Área del perfil -->
+          <div class="nav-user" onclick="abrirPerfil()" title="Ver mi perfil"
+            style="flex:1;margin-top:0;border-radius:0;border:none;">
+            <div class="h-avatar" id="hAvatar">?</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:12px;font-weight:600;color:var(--t1);white-space:nowrap;
+                overflow:hidden;text-overflow:ellipsis;" id="hUsername">—</div>
+              <div style="font-size:10px;color:var(--t3);" id="hRole">—</div>
+            </div>
+          </div>
+          <!-- Botón salir -->
+          <button onclick="doLogout()" title="Cerrar sesión"
+            style="flex-shrink:0;padding:0 10px;height:100%;min-height:44px;
+              background:transparent;border:none;border-left:1px solid var(--border);
+              color:var(--t3);font-size:14px;cursor:pointer;transition:.15s;"
+            onmouseover="this.style.background='var(--err-dim)';this.style.color='var(--err)'"
+            onmouseout="this.style.background='transparent';this.style.color='var(--t3)'"
+            ><svg width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" y1="12" x2="9" y2="12"/>
+            </svg></button>
+        </div>
+      </div>
+    </aside>
+ 
+    <!-- ── NAVEGACIÓN INFERIOR MÓVIL ────────────────── -->
+    <nav class="mob-nav" id="mobNav">
+      <button class="mob-nav-btn active" data-tab="dashboard" onclick="mobNavClick(this)">
+        <span class="mob-icon">📊</span>Cartera
+      </button>
+      <button class="mob-nav-btn" data-tab="cobrar" onclick="mobNavClick(this)">
+        <span class="mob-icon">💰</span>Cobrar
+      </button>
+      <button class="mob-nav-btn" data-tab="pagar" onclick="mobNavClick(this)">
+        <span class="mob-icon">📤</span>Pagar
+      </button>
+      <button class="mob-nav-btn" data-tab="terceros" onclick="mobNavClick(this)">
+        <span class="mob-icon">🏢</span>Terceros
+      </button>
+      <button class="mob-nav-btn" id="mobBtnMas" onclick="toggleMobMenu()">
+        <span class="mob-icon">☰</span>Más
+      </button>
+    </nav>
+ 
+    <!-- Menú extra móvil (módulos adicionales) -->
+    <div id="mobMenuExtra" class="hidden">
+      <button class="mob-extra-btn" data-tab="edades" onclick="mobNavClick(this);toggleMobMenu()">
+        <span class="mob-icon">📅</span>Edades
+      </button>
+      <button class="mob-extra-btn" data-tab="indicadores" onclick="mobNavClick(this);toggleMobMenu()">
+        <span class="mob-icon">📈</span>Indicadores
+      </button>
+      <button class="mob-extra-btn" data-tab="conciliacion" onclick="mobNavClick(this);toggleMobMenu()">
+        <span class="mob-icon">🏦</span>Conciliación
+      </button>
+      <button class="mob-extra-btn" data-tab="asistente" onclick="mobNavClick(this);toggleMobMenu()">
+        <span class="mob-icon">🤖</span>IA
+      </button>
+      <button class="mob-extra-btn" data-tab="auditoria" onclick="mobNavClick(this);toggleMobMenu()">
+        <span class="mob-icon">🔍</span>Auditoría
+      </button>
+      <button class="mob-extra-btn" data-tab="config" onclick="mobNavClick(this);toggleMobMenu()">
+        <span class="mob-icon">⚙️</span>Config
+      </button>
+      <button class="mob-extra-btn" onclick="abrirPerfil();toggleMobMenu()">
+        <span class="mob-icon">👤</span>Perfil
+      </button>
+      <button class="mob-extra-btn" onclick="doLogout()">
+        <span class="mob-icon" style="color:var(--err);">↪</span>Salir
+      </button>
+    </div>
+ 
+    <main class="main">
+ 
+      <!-- ── DASHBOARD ──────────────────────────────── -->
+      <div class="tab-panel active" id="tab-dashboard">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Estado de Cartera</div>
+            <div class="section-sub" id="dashSub"></div>
+            <div id="dashDate" style="font-size:12px;color:var(--t3);margin-top:4px;"></div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button class="btn btn-ghost" onclick="generarReportePDF()" style="font-size:12px;">📄 Reporte PDF</button>
+            <button class="btn btn-ghost" onclick="generarReporteExcel()" style="font-size:12px;color:var(--ok);border-color:rgba(14,203,129,.25);background:rgba(14,203,129,.06);">📊 Exportar Excel</button>
+            <button class="btn btn-ghost" onclick="abrirModalNotificaciones()" style="font-size:12px;color:var(--warn);border-color:rgba(246,165,0,.3);background:rgba(246,165,0,.06);">🔔 Enviar alertas</button>
+          </div>
+        </div>
+        <div class="kpi-row" id="kpiRow"></div>
+        <div class="g2" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title"><span class="dot"></span>Semáforo Cobros</div>
+              <div id="semBadges" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+            </div>
+            <div class="sem-wrap" id="semWrap"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title"><span class="dot" style="background:var(--blue)"></span>Distribución</div>
+            </div>
+            <div class="chart-box"><canvas id="chartCob"></canvas></div>
+          </div>
+        </div>
+        <div class="g2" style="margin-bottom:14px;">
+          <div>
+            <div class="card-hd"
+              style="background:var(--card);border:1px solid var(--border);border-radius:var(--r2) var(--r2) 0 0;">
+              <div class="card-title"><span class="dot" style="background:var(--ok)"></span>Cobros — Próximos Viernes
+              </div>
+              <div class="tgroup" id="wkToggle">
+                <button class="tbtn active" data-w="4">4 sem.</button>
+                <button class="tbtn" data-w="8">8 sem.</button>
+              </div>
+            </div>
+            <div id="agCobros"
+              style="background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r2) var(--r2);max-height:480px;overflow-y:auto;">
+            </div>
+          </div>
+          <div>
+            <div class="card-hd"
+              style="background:var(--card);border:1px solid var(--border);border-radius:var(--r2) var(--r2) 0 0;">
+              <div class="card-title"><span class="dot" style="background:var(--err)"></span>Pagos — Días 15 y 30</div>
+              <div class="tgroup" id="moToggle">
+                <button class="tbtn active" data-m="2">2 m.</button>
+                <button class="tbtn" data-m="4">4 m.</button>
+              </div>
+            </div>
+            <div id="agPagos"
+              style="background:var(--card);border:1px solid var(--border);border-top:none;border-radius:0 0 var(--r2) var(--r2);max-height:480px;overflow-y:auto;">
+            </div>
+          </div>
+        </div>
+        <div class="g2">
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title"><span class="dot" style="background:var(--err)"></span>Top Saldos</div>
+            </div>
+            <div class="card-body" id="topSaldos" style="padding:14px 18px;"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title"><span class="dot" style="background:var(--warn)"></span>Pagos por Proveedor</div>
+            </div>
+            <div class="chart-box"><canvas id="chartPag"></canvas></div>
+          </div>
+        </div>
+        <!-- Fila 3: Gráficas nuevas ─────────────────────── -->
+        <!-- Cobros vs Pagos por mes (barras agrupadas) -->
+        <div class="card" style="margin-bottom:14px;margin-top:14px;">
+          <div class="card-hd">
+            <div class="card-title">
+              <span class="dot" style="background:var(--teal)"></span>
+              Cobros vs Pagos — Últimos 6 meses
+            </div>
+            <div class="tgroup" id="toggleCvP">
+              <button class="tbtn active" data-cvp="6">6 m.</button>
+              <button class="tbtn" data-cvp="12">12 m.</button>
+            </div>
+          </div>
+          <div style="position:relative;height:220px;padding:10px 16px 14px;">
+            <canvas id="chartCvP"></canvas>
+          </div>
+        </div>
+ 
+        <!-- Línea saldo neto + Torta edades -->
+        <div class="g2" style="margin-bottom:14px;">
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span class="dot" style="background:var(--blue)"></span>
+                Evolución Saldo Neto
+              </div>
+              <span style="font-size:10px;color:var(--t3);">Cobrar − Pagar acumulado por mes</span>
+            </div>
+            <div style="position:relative;height:200px;padding:10px 16px 14px;">
+              <canvas id="chartSaldoNeto"></canvas>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span class="dot" style="background:var(--warn)"></span>
+                Cartera por Edades
+              </div>
+              <span style="font-size:10px;color:var(--t3);">Solo facturas pendientes</span>
+            </div>
+            <div style="position:relative;height:200px;padding:6px 16px 14px;display:flex;align-items:center;gap:10px;">
+              <canvas id="chartEdades" style="max-width:180px;"></canvas>
+              <div id="chartEdadesLegend" style="flex:1;font-size:11px;"></div>
+            </div>
+          </div>
+        </div>
+ 
+        <!-- Fila 4: Alertas activas + Mini flujo de caja -->
+        <div class="g2" style="margin-bottom:14px;margin-top:14px;">
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span class="dot" style="background:var(--err)"></span>
+                🔔 Alertas Activas
+              </div>
+              <span id="dash-alertas-cnt" style="font-size:11px;color:var(--t3);"></span>
+            </div>
+            <div id="dash-alertas" style="max-height:280px;overflow-y:auto;"></div>
+          </div>
+          <div class="card">
+            <div class="card-hd">
+              <div class="card-title">
+                <span class="dot" style="background:var(--teal)"></span>
+                💵 Próximas 2 Semanas
+              </div>
+              <div style="display:flex;gap:8px;font-size:11px;">
+                <span style="color:var(--ok);">▮ Cobros</span>
+                <span style="color:var(--err);">▮ Pagos</span>
+              </div>
+            </div>
+            <div id="dash-miniflujo" style="padding:14px 18px;"></div>
+          </div>
+        </div>
+ 
+        <!-- Fila 4: Resumen NC/ND del mes -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-hd">
+            <div class="card-title">
+              <span class="dot" style="background:var(--warn)"></span>
+              📋 Notas Crédito / Débito — Mes Actual
+            </div>
+            <span id="dash-notas-cnt" style="font-size:11px;color:var(--t3);"></span>
+          </div>
+          <div id="dash-notas" style="padding:14px 18px;"></div>
+        </div>
+      </div>
+ 
+      <!-- ── POR COBRAR ──────────────────────────────── -->
+      <div class="tab-panel" id="tab-cobrar">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Cuentas por Cobrar</div>
+            <div class="section-sub">Sube la factura — la IA extrae los datos automáticamente</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="tgroup" id="cobViewToggle">
+              <button class="tbtn active" data-view="tabla" onclick="setCobView('tabla')" title="Vista tabla">☰ Tabla</button>
+              <button class="tbtn" data-view="kanban" onclick="setCobView('kanban')" title="Vista kanban">⬛ Kanban</button>
+            </div>
+            <button class="btn btn-pri" id="btnNuevaCob" onclick="openCobModal()" style="display:none;">＋ Nueva Factura</button>
+            <button class="btn btn-ghost" onclick="abrirImportar('cobrar')"
+              style="font-size:12px;">📥 Importar</button>
+            <button class="btn btn-ghost" onclick="exportarExcelCobrar()"
+              style="font-size:12px;color:var(--ok);border-color:rgba(14,203,129,.25);background:rgba(14,203,129,.06);">📤 Exportar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbar">
+            <div class="search">
+              <span style="color:var(--t3);">🔍</span>
+              <input type="text" id="schCob" placeholder="Buscar cliente, NIT, folio…" oninput="pgReset('cobrar');renderCobrar()">
+            </div>
+            <select class="fsel" id="flCobEst" onchange="pgReset('cobrar');renderCobrar()">
+              <option value="">Todos</option>
+              <option value="al-dia">🟢 Al día</option>
+              <option value="anticipo">🔵 Con anticipo</option>
+              <option value="por-vencer">🟡 Por vencer</option>
+              <option value="vencido">🔴 Vencido</option>
+              <option value="pagado">✅ Pagado</option>
+            </select>
+            <select class="fsel" id="flCobAno" onchange="pgReset('cobrar');renderCobrar()">
+              <option value="">Todos los años</option>
+              <option value="2024">2024</option>
+              <option value="2025">2025</option>
+              <option value="2026">2026</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  <th>Doc.</th>
+                  <th>Folio</th>
+                  <th>Cliente</th>
+                  <th>F. Factura</th>
+                  <th>Vencimiento</th>
+                  <th>Días</th>
+                  <th style="text-align:right">Total</th>
+                  <th>Anticipo</th>
+                  <th>Pago Total</th>
+                  <th style="text-align:right">Saldo</th>
+                  <th style="text-align:right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbCob"></tbody>
+            </table>
+          </div>
+          <!-- Vista Kanban -->
+          <div id="cobKanban" style="display:none;padding:14px 12px;overflow-x:auto;">
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;min-width:900px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(14,203,129,.08);border-radius:8px;border-left:3px solid var(--ok);">
+                  <span style="font-size:13px;">🟢</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ok);">Corriente</span>
+                  <span id="kb-cnt-aldia" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="kb-col-aldia" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(246,165,0,.08);border-radius:8px;border-left:3px solid var(--warn);">
+                  <span style="font-size:13px;">🟡</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--warn);">Por Vencer</span>
+                  <span id="kb-cnt-porvencer" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="kb-col-porvencer" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(240,79,79,.08);border-radius:8px;border-left:3px solid var(--err);">
+                  <span style="font-size:13px;">🔴</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--err);">Vencida</span>
+                  <span id="kb-cnt-vencido" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="kb-col-vencido" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(14,203,129,.05);border-radius:8px;border-left:3px solid var(--teal);">
+                  <span style="font-size:13px;">✅</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--teal);">Pagada</span>
+                  <span id="kb-cnt-pagado" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="kb-col-pagado" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+            </div>
+          </div>
+ 
+          <div class="tfooter">
+            <span id="cob-cnt"></span>
+            <div id="cob-pagination" style="display:flex;align-items:center;gap:4px;"></div>
+            <div style="display:flex;gap:16px;" id="cob-totals"></div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- ── POR PAGAR ───────────────────────────────── -->
+      <div class="tab-panel" id="tab-pagar">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Cuentas por Pagar</div>
+            <div class="section-sub">Adjunta la factura del proveedor — la IA lee los datos</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <div class="tgroup" id="pagViewToggle">
+              <button class="tbtn active" data-view="tabla" onclick="setPagView('tabla')" title="Vista tabla">☰ Tabla</button>
+              <button class="tbtn" data-view="kanban" onclick="setPagView('kanban')" title="Vista kanban">⬛ Kanban</button>
+            </div>
+            <button class="btn btn-pri" id="btnNuevaPag" onclick="openPagModal()" style="display:none;">＋ Nueva Obligación</button>
+            <button class="btn btn-ghost" onclick="abrirImportar('pagar')"
+              style="font-size:12px;">📥 Importar</button>
+            <button class="btn btn-ghost" onclick="exportarExcelPagar()"
+              style="font-size:12px;color:var(--ok);border-color:rgba(14,203,129,.25);background:rgba(14,203,129,.06);">📤 Exportar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbar">
+            <div class="search">
+              <span style="color:var(--t3);">🔍</span>
+              <input type="text" id="schPag" placeholder="Buscar proveedor, NIT…" oninput="pgReset('pagar');renderPagar()">
+            </div>
+            <select class="fsel" id="flPagEst" onchange="pgReset('pagar');renderPagar()">
+              <option value="">Todos</option>
+              <option value="al-dia">🟢 Al día</option>
+              <option value="por-vencer">🟡 Por vencer</option>
+              <option value="vencido">🔴 Vencido</option>
+              <option value="pagado">✅ Pagado</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Estado</th>
+                  <th>Doc.</th>
+                  <th>Ref.</th>
+                  <th>Proveedor</th>
+                  <th>F. Factura</th>
+                  <th>Vencimiento</th>
+                  <th>Días</th>
+                  <th style="text-align:right">Total</th>
+                  <th style="text-align:right">Pagado</th>
+                  <th style="text-align:right">Saldo</th>
+                  <th style="text-align:right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tbPag"></tbody>
+            </table>
+          </div>
+          <!-- Vista Kanban Por Pagar -->
+          <div id="pagKanban" style="display:none;padding:14px 12px;overflow-x:auto;">
+            <div style="display:grid;grid-template-columns:repeat(4,minmax(240px,1fr));gap:12px;min-width:900px;">
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(14,203,129,.08);border-radius:8px;border-left:3px solid var(--ok);">
+                  <span style="font-size:13px;">🟢</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--ok);">Al día</span>
+                  <span id="pkb-cnt-aldia" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="pkb-col-aldia" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(246,165,0,.08);border-radius:8px;border-left:3px solid var(--warn);">
+                  <span style="font-size:13px;">🟡</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--warn);">Por Vencer</span>
+                  <span id="pkb-cnt-porvencer" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="pkb-col-porvencer" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(240,79,79,.08);border-radius:8px;border-left:3px solid var(--err);">
+                  <span style="font-size:13px;">🔴</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--err);">Vencida</span>
+                  <span id="pkb-cnt-vencido" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="pkb-col-vencido" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+              <div>
+                <div style="display:flex;align-items:center;gap:7px;margin-bottom:10px;padding:6px 10px;
+                  background:rgba(14,203,129,.05);border-radius:8px;border-left:3px solid var(--teal);">
+                  <span style="font-size:13px;">✅</span>
+                  <span style="font-size:12px;font-weight:700;color:var(--teal);">Pagada</span>
+                  <span id="pkb-cnt-pagado" style="margin-left:auto;font-size:11px;color:var(--t3);"></span>
+                </div>
+                <div id="pkb-col-pagado" style="display:flex;flex-direction:column;gap:8px;min-height:80px;"></div>
+              </div>
+            </div>
+          </div>
+ 
+          <div class="tfooter">
+            <span id="pag-cnt"></span>
+            <div id="pag-pagination" style="display:flex;align-items:center;gap:4px;"></div>
+            <div style="display:flex;gap:16px;" id="pag-totals"></div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- ── TERCEROS ──────────────────────────────────── -->
+      <div class="tab-panel" id="tab-terceros">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Maestro de Terceros</div>
+            <div class="section-sub">Clientes y proveedores — base del autocompletado</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <button class="btn btn-pri" id="btnNuevoTerc" onclick="openTercModal()">＋ Nuevo Tercero</button>
+            <button class="btn btn-ghost" onclick="abrirImportar('terceros')"
+              style="font-size:12px;">📥 Importar</button>
+            <button class="btn btn-ghost" onclick="exportarExcelTerceros()"
+              style="font-size:12px;color:var(--ok);border-color:rgba(14,203,129,.25);background:rgba(14,203,129,.06);">📤 Exportar</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="tbar">
+            <div class="search">
+              <span style="color:var(--t3);">🔍</span>
+              <input type="text" id="schTerc" placeholder="Buscar razón social, NIT, ciudad…"
+                oninput="renderTerceros()">
+            </div>
+            <select class="fsel" id="flTercTipo" onchange="renderTerceros()">
+              <option value="">Todos</option>
+              <option value="cliente">Clientes</option>
+              <option value="proveedor">Proveedores</option>
+              <option value="ambos">Cliente + Proveedor</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Tipo</th>
+                <th>Razón Social / NIT</th>
+                <th>Ciudad</th>
+                <th>Contacto</th>
+                <th>Plazo</th>
+                <th style="text-align:right">Por cobrar</th>
+                <th style="text-align:right">Por pagar</th>
+                <th style="text-align:right">Acciones</th>
+              </tr></thead>
+              <tbody id="tbTerc"></tbody>
+            </table>
+          </div>
+          <div class="tfooter"><span id="terc-cnt"></span></div>
+        </div>
+      </div>
+ 
+      <!-- ── CARTERA POR EDADES ──────────────────────────── -->
+      <div class="tab-panel" id="tab-edades">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Cartera por Edades</div>
+            <div class="section-sub">Antigüedad de saldos pendientes por cobrar · Estándar de auditoría</div>
+          </div>
+          <div id="edadTotal" style="font-size:13px;color:var(--t2);"></div>
+        </div>
+ 
+        <!-- Tarjetas de resumen por tramo -->
+        <div id="edadResumen" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px;margin-bottom:18px;"></div>
+ 
+        <!-- Tabla detalle -->
+        <div class="card">
+          <div class="tbar">
+            <div class="search">
+              <span style="color:var(--t3);">🔍</span>
+              <input type="text" id="schEdad"
+                placeholder="Buscar cliente, NIT, folio…"
+                oninput="renderCarteraEdades()">
+            </div>
+            <select class="fsel" id="flEdadTramo" onchange="renderCarteraEdades()">
+              <option value="">Todos los tramos</option>
+              <option value="corriente">Corriente</option>
+              <option value="1-30">1 – 30 días</option>
+              <option value="31-60">31 – 60 días</option>
+              <option value="61-90">61 – 90 días</option>
+              <option value="castigada">⚠ Castigada (+90 días)</option>
+              <option value="sin-fecha">Sin fecha</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Tramo</th>
+                <th>Cliente</th>
+                <th>Folio</th>
+                <th>F. Factura</th>
+                <th>Vencimiento</th>
+                <th>Antigüedad</th>
+                <th style="text-align:right">Saldo</th>
+              </tr></thead>
+              <tbody id="tbEdad"></tbody>
+            </table>
+          </div>
+          <div class="tfooter">
+            <span id="edad-cnt"></span>
+          </div>
+        </div>
+ 
+        <!-- Panel Facturas Castigadas -->
+        <div id="castigadasPanel" style="display:none;margin-top:18px;">
+          <div class="card" style="border:1px solid rgba(139,26,26,.6);">
+            <div class="card-hd" style="background:rgba(139,26,26,.1);">
+              <div class="card-title">
+                <span class="dot" style="background:#c0392b;"></span>
+                <span style="color:#e05050;font-weight:700;">Cartera Castigada</span>
+                <span style="font-size:11px;color:var(--t3);font-weight:400;margin-left:4px;">Facturas con mas de 90 dias vencidas</span>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:11px;color:var(--t3);" id="castigadas-kpi-cnt"></div>
+                <div style="font-size:20px;font-weight:800;font-family:Outfit,sans-serif;color:#e05050;" id="castigadas-kpi-monto"></div>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr>
+                  <th>Cliente</th>
+                  <th>Folio</th>
+                  <th>Vencimiento</th>
+                  <th>Dias vencida</th>
+                  <th style="text-align:right">Saldo</th>
+                  <th>Acciones</th>
+                </tr></thead>
+                <tbody id="tbCastigadas"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- ── INDICADORES ────────────────────────────────── -->
+      <div class="tab-panel" id="tab-indicadores">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Indicadores Financieros</div>
+            <div class="section-sub">DSO · DPO · Flujo de Caja Proyectado</div>
+          </div>
+        </div>
+ 
+        <!-- DSO / DPO -->
+        <div style="margin-bottom:22px;">
+          <div style="font-family:'Outfit',sans-serif;font-size:15px;font-weight:800;
+            color:var(--t0);margin-bottom:4px;">
+            ⏱ Días de Cobro y Pago
+          </div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:14px;">
+            DSO — cuántos días tardas en cobrar · DPO — cuántos días tardas en pagar
+          </div>
+          <div id="ind-dsodpo"></div>
+        </div>
+ 
+        <!-- Flujo de Caja -->
+        <div>
+          <div style="font-family:'Outfit',sans-serif;font-size:15px;font-weight:800;
+            color:var(--t0);margin-bottom:4px;">
+            💵 Flujo de Caja Proyectado
+          </div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:14px;">
+            Entradas y salidas semana a semana según vencimientos de facturas activas
+          </div>
+          <input type="hidden" id="flujoPeriodo" value="8">
+          <div id="ind-flujo"></div>
+        </div>
+      </div>
+      <!-- ── CONCILIACIÓN BANCARIA ─────────────────────── -->
+      <div class="tab-panel" id="tab-conciliacion">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Conciliación Bancaria</div>
+            <div class="section-sub">
+              Cruza los movimientos del banco contra tus facturas pagadas
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="descargarPlantillaCSV()"
+              style="font-size:12px;">⬇ Plantilla CONCILIACIÓN</button>
+            <label class="btn btn-pri" style="cursor:pointer;font-size:13px;">
+              📂 Importar extracto
+              <input type="file" id="fileConciliacion" accept=".xlsx,.xls"
+                style="display:none;" onchange="importarExtracto(this)">
+            </label>
+            <button class="btn btn-pri" id="btn-guardar-concil"
+              onclick="guardarConciliacion()"
+              style="font-size:12px;display:none;">
+              💾 Guardar conciliación
+            </button>
+          </div>
+        </div>
+ 
+        <!-- Instrucciones -->
+        <div id="concil-instrucciones" style="background:var(--teal-dim);
+          border:1px solid rgba(0,212,222,.2);border-radius:var(--r2);
+          padding:14px 18px;margin-bottom:18px;font-size:13px;color:var(--t2);
+          line-height:1.7;">
+          <strong style="color:var(--teal);">¿Cómo funciona?</strong><br>
+          1. Descarga la <strong>Plantilla Conciliación</strong> y ábrela en Excel.<br>
+          2. Pega los movimientos de tu banco: fecha, descripción, valor
+            (positivo = entrada, negativo = salida).<br>
+          3. Guarda y usa <strong>Importar extracto</strong>.<br>
+          4. El sistema cruza automáticamente cada movimiento contra
+            tus facturas y proveedores.
+        </div>
+        <div id="concil-info-extracto" style="display:none;
+          background:var(--bg3);border:1px solid var(--border);
+          border-radius:var(--r2);padding:14px 18px;margin-bottom:18px;">
+        </div>
+ 
+        <!-- Resumen de la conciliación -->
+        <div id="concil-resumen" style="display:none;margin-bottom:18px;"></div>
+ 
+        <!-- Tablas cruzadas -->
+        <div id="concil-resultado" style="display:none;">
+          <div class="g2" style="margin-bottom:14px;">
+ 
+            <!-- Movimientos del banco -->
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title">
+                  <span class="dot" style="background:var(--blue)"></span>
+                  Movimientos del Banco
+                </div>
+                <span id="concil-bank-cnt" style="font-size:11px;color:var(--t3);"></span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr>
+                    <th>Fecha</th><th>Descripción</th>
+                    <th style="text-align:right">Valor</th><th>Estado</th>
+                  </tr></thead>
+                  <tbody id="tbBanco"></tbody>
+                </table>
+              </div>
+            </div>
+ 
+            <!-- Facturas sin cruzar -->
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title">
+                  <span class="dot" style="background:var(--warn)"></span>
+                  Sin conciliar en el sistema
+                </div>
+                <span id="concil-sys-cnt" style="font-size:11px;color:var(--t3);"></span>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr>
+                    <th>Tipo</th><th>Ref.</th><th>Contraparte</th>
+                    <th>Fecha pago</th><th style="text-align:right">Valor</th>
+                  </tr></thead>
+                  <tbody id="tbSinConciliar"></tbody>
+                </table>
+              </div>
+            </div>
+ 
+          </div>
+        </div>
+ 
+        <!-- ── Panel Conciliación Asistida IA ────────── -->
+        <div class="card" id="ia-concil-card" style="margin-bottom:14px;display:none;">
+          <div class="card-hd">
+            <div class="card-title">
+              <span class="dot" style="background:var(--teal)"></span>
+              🤖 Conciliación Asistida por IA
+            </div>
+            <button id="btn-ia-concil" class="btn btn-ai btn-sm"
+              onclick="conciliacionAsistidaIA()">
+              🤖 Analizar con IA
+            </button>
+          </div>
+          <div id="ia-concil-panel"></div>
+        </div>
+ 
+        <!-- Historial de conciliaciones guardadas -->
+        <div class="card" style="margin-top:14px;">
+          <div class="card-hd">
+            <div class="card-title">
+              <span class="dot" style="background:var(--pay)"></span>
+              📁 Historial de Conciliaciones
+            </div>
+            <span style="font-size:11px;color:var(--t3);">
+              Clic para restaurar una conciliación anterior
+            </span>
+          </div>
+          <div id="concil-historial" style="max-height:300px;overflow-y:auto;"></div>
+        </div>
+      </div>
+ 
+      <!-- ── ASISTENTE IA ───────────────────────────────── -->
+      <div class="tab-panel" id="tab-asistente">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Asistente de Cartera IA</div>
+            <div class="section-sub">Pregunta sobre tus facturas, clientes y pagos</div>
+          </div>
+          <button class="btn btn-ghost" onclick="limpiarChat()"
+            style="font-size:12px;">🗑 Limpiar chat</button>
+        </div>
+ 
+        <div style="display:grid;grid-template-columns:1fr 300px;gap:14px;
+          align-items:start;">
+ 
+          <!-- Chat principal -->
+          <div class="card" style="display:flex;flex-direction:column;height:600px;">
+            <div id="chat-mensajes" style="flex:1;overflow-y:auto;padding:16px;
+              display:flex;flex-direction:column;gap:12px;">
+              <!-- Mensaje de bienvenida -->
+              <div class="chat-msg chat-ia">
+                <div class="chat-bubble chat-bubble-ia">
+                  👋 Hola, soy tu asistente de cartera. Puedo responder preguntas sobre
+                  tus facturas, clientes, pagos y estado financiero.<br><br>
+                  <strong>Ejemplos de preguntas:</strong><br>
+                  • ¿Quién me debe más de $5 millones?<br>
+                  • ¿Qué facturas vencen esta semana?<br>
+                  • ¿Cuál es mi balance neto actual?<br>
+                  • ¿Qué proveedores tengo con pagos vencidos?<br>
+                  • Dame un resumen del estado de cartera
+                </div>
+              </div>
+            </div>
+            <div style="padding:12px 16px;border-top:1px solid var(--border);">
+              <div style="display:flex;gap:8px;">
+                <input class="fc" id="chat-input" type="text"
+                  placeholder="Escribe tu pregunta sobre la cartera…"
+                  onkeydown="if(event.key==='Enter')enviarMensaje()"
+                  style="flex:1;">
+                <button class="btn btn-pri" onclick="enviarMensaje()"
+                  id="chat-btn" style="padding:8px 16px;white-space:nowrap;">
+                  Enviar →
+                </button>
+              </div>
+              <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"
+                id="chat-sugerencias"></div>
+            </div>
+          </div>
+ 
+          <!-- Panel lateral: Análisis de riesgo -->
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title">
+                  <span class="dot" style="background:var(--warn)"></span>
+                  Riesgo por Cliente
+                </div>
+                <button class="btn btn-sm btn-ai" onclick="analizarRiesgoClientes()"
+                  id="btn-riesgo" style="font-size:11px;">
+                  🔍 Analizar
+                </button>
+              </div>
+              <div id="panel-riesgo" style="padding:12px;max-height:250px;overflow-y:auto;">
+                <div style="color:var(--t3);font-size:12px;font-style:italic;text-align:center;
+                  padding:16px 0;">
+                  Haz clic en "Analizar" para ver el score de riesgo de cada cliente.
+                </div>
+              </div>
+            </div>
+ 
+            <div class="card">
+              <div class="card-hd">
+                <div class="card-title">
+                  <span class="dot" style="background:var(--teal)"></span>
+                  Resumen Ejecutivo
+                </div>
+                <button class="btn btn-sm btn-ai" onclick="generarResumenEjecutivo()"
+                  id="btn-resumen" style="font-size:11px;">
+                  ✨ Generar
+                </button>
+              </div>
+              <div id="panel-resumen" style="padding:12px;font-size:12px;
+                color:var(--t2);line-height:1.7;max-height:280px;overflow-y:auto;">
+                <div style="color:var(--t3);font-style:italic;text-align:center;padding:16px 0;">
+                  Haz clic en "Generar" para obtener un análisis ejecutivo.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+ 
+      <!-- ── Configuracion ── Auditoría  ──  -->
+      <div class="tab-panel" id="tab-auditoria">
+        <div class="section-hd">
+          <div>
+            <div class="section-title">Log de Auditoría</div>
+            <div class="section-sub">Historial completo de quién modificó qué y cuándo</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-ghost" onclick="renderAuditoria()" style="font-size:12px;">🔄 Actualizar</button>
+          </div>
+        </div>
+ 
+        <!-- Stats -->
+        <div id="audit-stats"></div>
+ 
+        <!-- Filtros -->
+        <div class="card" style="margin-bottom:14px;">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;padding:14px 16px;">
+            <div>
+              <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Módulo</div>
+              <select id="audit-fl-modulo" class="fc" style="font-size:12px;" onchange="_auditFiltrar()">
+                <option value="">Todos</option>
+                <option value="cobrar">💰 Por Cobrar</option>
+                <option value="pagar">📤 Por Pagar</option>
+                <option value="terceros">🏢 Terceros</option>
+                <option value="notas">📝 Notas NC/ND</option>
+                <option value="abonos">💵 Abonos</option>
+                <option value="conciliacion">🏦 Conciliación</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Acción</div>
+              <select id="audit-fl-accion" class="fc" style="font-size:12px;" onchange="_auditFiltrar()">
+                <option value="">Todas</option>
+                <option value="crear">➕ Creación</option>
+                <option value="editar">✏️ Edición</option>
+                <option value="eliminar">🗑 Eliminación</option>
+                <option value="abono">💵 Abono</option>
+                <option value="pago">✅ Pago</option>
+                <option value="nota_crear">📝 Nota aplicada</option>
+                <option value="nota_eliminar">🗑 Nota eliminada</option>
+                <option value="conciliacion_crear">🏦 Conciliación guardada</option>
+                <option value="conciliacion_eliminar">🗑 Conciliación eliminada</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Usuario</div>
+              <select id="audit-fl-usuario" class="fc" style="font-size:12px;" onchange="_auditFiltrar()">
+                <option value="">Todos los usuarios</option>
+              </select>
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Desde</div>
+              <input type="date" id="audit-fl-desde" class="fc" style="font-size:12px;" onchange="_auditFiltrar()">
+            </div>
+            <div>
+              <div style="font-size:10px;color:var(--t3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Hasta</div>
+              <input type="date" id="audit-fl-hasta" class="fc" style="font-size:12px;" onchange="_auditFiltrar()">
+            </div>
+            <div style="display:flex;align-items:flex-end;">
+              <button class="btn btn-ghost" style="font-size:12px;width:100%;"
+                onclick="document.getElementById('audit-fl-modulo').value='';document.getElementById('audit-fl-accion').value='';document.getElementById('audit-fl-usuario').value='';document.getElementById('audit-fl-desde').value='';document.getElementById('audit-fl-hasta').value='';_auditFiltrar()">
+                ✕ Limpiar filtros
+              </button>
+            </div>
+          </div>
+        </div>
+ 
+        <!-- Tabla -->
+        <div class="card">
+          <div class="card-hd">
+            <div class="card-title">
+              <span class="dot" style="background:var(--teal)"></span>
+              Eventos registrados
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span id="audit-cnt" style="font-size:11px;color:var(--t3);"></span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr>
+                <th>Fecha / Hora</th>
+                <th>Usuario</th>
+                <th>Módulo</th>
+                <th>Acción</th>
+                <th>Detalle</th>
+              </tr></thead>
+              <tbody id="audit-tabla"></tbody>
+            </table>
+          </div>
+          <div id="audit-paginacion" style="display:flex;align-items:center;justify-content:center;gap:12px;padding:12px;border-top:1px solid var(--border);"></div>
+        </div>
+      </div>
+ 
+      <div class="tab-panel" id="tab-config">
+        <div class="section-title">Configuración</div>
+        <div class="section-sub" style="margin-bottom:18px;">Parámetros · Solo admin</div>
+ 
+        <!-- ── Datos de la Empresa ─────────────────────── -->
+        <div class="cfg-block" id="cfgEmpresaBlock">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div class="cfg-title" style="margin-bottom:0;">🏢 Datos de la Empresa</div>
+            <button class="btn btn-ghost" style="font-size:11px;"
+              onclick="abrirWizardEmpresa(empresaActual?.id)">✏️ Editar</button>
+          </div>
+          <div id="cfg-empresa-datos">
+            <div style="color:var(--t3);font-size:12px;">Cargando…</div>
+          </div>
+        </div>
+        <div class="cfg-block" id="cfgExtraccionIA">
+          <div class="cfg-title">🤖 Extracción IA de Documentos</div>
+          <div class="cfg-row">
+            <div class="fg">
+              <label class="flabel">API Key de Claude (Anthropic)</label>
+              <input type="password" class="fc" id="cfg-apikey" placeholder="sk-ant-api03-...">
+              <span class="fhint">Necesaria para leer facturas automáticamente. Se guarda localmente.</span>
+            </div>
+          </div>
+          <div class="cfg-note">💡 Con la API Key activa, al subir una factura (PDF o imagen) la IA extrae
+            automáticamente: NIT, razón social, fecha, total, número de factura y fecha de vencimiento. <a
+              href="https://console.anthropic.com" target="_blank" style="color:var(--teal);">Obtener API Key →</a>
+          </div>
+        </div>
+        <div class="cfg-block" id="cfgCobros">
+          <div class="cfg-title">📅 Cobros</div>
+          <div class="cfg-row">
+            <div class="fg">
+              <label class="flabel">Día de cobro</label>
+              <select class="fc" id="cfg-dia">
+                <option value="5" selected>Viernes</option>
+                <option value="1">Lunes</option>
+                <option value="2">Martes</option>
+                <option value="3">Miércoles</option>
+                <option value="4">Jueves</option>
+              </select>
+            </div>
+            <div class="fg"><label class="flabel">Alerta amarilla (días antes)</label><input type="number" class="fc"
+                id="cfg-alerta" value="7" min="1" max="30"></div>
+            <div class="fg"><label class="flabel">Plazo estándar (días)</label><input type="number" class="fc"
+                id="cfg-plazo" value="30" min="1" max="180"></div>
+          </div>
+        </div>
+        <div class="cfg-block" id="cfgPagos">
+          <div class="cfg-title">📤 Pagos a Proveedores</div>
+          <div class="cfg-row">
+            <div class="fg"><label class="flabel">Primer pago del mes</label><input type="number" class="fc" id="cfg-p1"
+                value="15" min="1" max="28"></div>
+            <div class="fg"><label class="flabel">Segundo pago del mes</label><input type="number" class="fc"
+                id="cfg-p2" value="30" min="1" max="31"></div>
+            <div class="fg"><label class="flabel">Plazo estándar (días)</label><input type="number" class="fc"
+                id="cfg-plazo" value="30" min="1" max="180"></div>
+          </div>
+        </div>
+        <div id="cfgGuardarBtn" style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-pri" onclick="saveConfig()">💾 Guardar Config</button>
+        </div>
+ 
+        <!-- ── Gestión de Usuarios ──────────────────────── -->
+        <div class="cfg-block" id="cfgUsuariosBlock" style="margin-top:18px;">
+          <div class="cfg-title">👥 Usuarios de la Empresa</div>
+          <div style="font-size:12px;color:var(--t3);margin-bottom:12px;">
+            Agrega el correo de un usuario registrado para que comparta los datos de esta empresa.
+          </div>
+          <!-- Invitar nuevo usuario -->
+          <div class="frow" style="align-items:flex-end;gap:8px;margin-bottom:14px;">
+            <div class="fg">
+              <label class="flabel">Correo del usuario</label>
+              <input type="email" class="fc" id="cfg-invite-email"
+                placeholder="correo@empresa.com">
+            </div>
+            <div class="fg">
+              <label class="flabel">Rol</label>
+              <select class="fc" id="cfg-invite-rol">
+                <option value="auxiliar">Auxiliar (solo lectura)</option>
+                <option value="contadora">Contadora (registrar)</option>
+                <option value="admin">Admin (acceso total)</option>
+              </select>
+            </div>
+            <div style="flex-shrink:0;padding-bottom:1px;">
+              <button class="btn btn-pri" style="font-size:12px;" onclick="invitarUsuario()">
+                ＋ Agregar usuario
+              </button>
+            </div>
+          </div>
+          <!-- Lista de usuarios actuales -->
+          <div id="cfgUsuariosList"></div>
+        </div>
+      </div>
+ 
+    </main>
+  </div>
+  <!-- /appShell -->
+ 
+  <!-- ══ MODAL COBRAR ════════════════════════════════════ -->
+  <div class="overlay" id="mCob">
+    <div class="modal">
+      <div class="modal-hd">
+        <div class="modal-title" id="mCobTitle">Nueva Factura por Cobrar</div>
+        <button class="modal-close" onclick="closeM('mCob')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="cob-aviso-cupo"></div>
+        <input type="hidden" id="cob-id">
+        <div class="fsec">
+          <div class="fsec-title">📎 Documento de Soporte</div>
+          <div class="upload-zone" id="uploadZoneCob" ondragover="dragOver(event,'uploadZoneCob')"
+            ondragleave="dragLeave('uploadZoneCob')" ondrop="dropFile(event,'cob')">
+            <input type="file" id="fileCob" accept="image/*,.pdf" onchange="handleFile(this,'cob')">
+            <span class="upload-icon">🧾</span>
+            <div class="upload-title">Arrastra o haz clic para subir la factura</div>
+            <div class="upload-hint">La IA leerá los datos automáticamente</div>
+            <div class="upload-types">
+              <span class="upload-type-chip">PDF</span><span class="upload-type-chip">PNG</span>
+              <span class="upload-type-chip">JPG</span><span class="upload-type-chip">WEBP</span>
+            </div>
+          </div>
+          <div id="docPreviewCob"></div>
+        </div>
+        <div class="ai-panel" id="aiPanelCob" style="display:none;">
+          <div class="ai-panel-title">🤖 Datos extraídos por IA</div>
+          <div class="ai-status" id="aiStatusCob"></div>
+          <div class="ai-fields" id="aiFieldsCob"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ai btn-sm" onclick="applyAIData('cob')">✓ Aplicar todos los datos</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideAI('cob')">Ignorar</button>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Tipo</label>
+            <select class="fc" id="cob-tipo">
+              <option>FC</option>
+              <option>NC</option>
+              <option>ND</option>
+            </select>
+          </div>
+          <div class="fg"><label class="flabel">Prefijo</label><input class="fc" id="cob-pre" value="OPP"></div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">No. Folio / Factura</label><input class="fc" id="cob-folio" type="text">
+          </div>
+          <div class="fg"><label class="flabel">Moneda</label>
+            <select class="fc" id="cob-mon">
+              <option value="COP">COP</option>
+              <option value="USD">USD</option>
+            </select>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">NIT Cliente</label>
+            <input class="fc" id="cob-nit" placeholder="900123456" oninput="autocompletarPorNit('cob-nit','cob-cli','cliente'); verificarLimiteModal(this.value)">
+          </div>
+          <div class="fg"><label class="flabel">Razón Social</label>
+            <input class="fc" id="cob-cli" placeholder="Nombre del cliente" list="dClientes"
+              oninput="autocompletarPorNombre('cob-cli','cob-nit','cliente')">
+            <datalist id="dClientes"></datalist>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Fecha Factura</label><input class="fc" id="cob-fecha" type="date"></div>
+          <div class="fg"><label class="flabel">Fecha Vencimiento</label><input class="fc" id="cob-venc" type="date">
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Total Bruto Factura (COP)</label>
+            <input class="fc" id="cob-total" type="number" placeholder="0" oninput="calcCob()">
+          </div>
+          <div class="fg"><label class="flabel">Neto a Recibir</label>
+            <input class="fc fc-ro" id="cob-neto" readonly>
+            <span class="fhint">Total − retenciones</span>
+          </div>
+        </div>
+ 
+        <div class="fsec">
+          <div class="fsec-title">🧾 Retenciones</div>
+          <div class="frow3">
+            <div class="fg">
+              <label class="flabel">Retefuente %</label>
+              <input class="fc" id="cob-retefuente-pct" type="number" step="0.01"
+                placeholder="Ej: 3.5" oninput="calcCob()">
+              <input class="fc fc-ro" id="cob-retefuente-val" readonly
+                style="margin-top:5px;" placeholder="$ valor">
+            </div>
+            <div class="fg">
+              <label class="flabel">ReteIVA %</label>
+              <input class="fc" id="cob-reteiva-pct" type="number" step="0.01"
+                placeholder="Ej: 15" oninput="calcCob()">
+              <input class="fc fc-ro" id="cob-reteiva-val" readonly
+                style="margin-top:5px;" placeholder="$ valor">
+            </div>
+            <div class="fg">
+              <label class="flabel">ReteICA %</label>
+              <input class="fc" id="cob-reteica-pct" type="number" step="0.01"
+                placeholder="Ej: 0.414" oninput="calcCob()">
+              <input class="fc fc-ro" id="cob-reteica-val" readonly
+                style="margin-top:5px;" placeholder="$ valor">
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--t3);">
+            💡 Si el cliente está en el Maestro de Terceros, los % se cargan automáticamente.
+          </div>
+        </div>
+ 
+        <div class="fg"><label class="flabel">Saldo Pendiente</label>
+          <input class="fc fc-ro" id="cob-saldo" readonly>
+          <span class="fhint">Neto − anticipos − pagos recibidos</span>
+        </div>
+        <div class="fsec">
+          <div class="fsec-title">💳 Anticipo y Pago Total</div>
+          <div class="frow">
+            <div class="fg"><label class="flabel">Fecha Anticipo</label>
+              <input class="fc" id="cob-fanticipo" type="date" oninput="calcCob()">
+              <span class="fhint">Fecha en que recibiste el anticipo</span>
+            </div>
+            <div class="fg"><label class="flabel">Valor Anticipo</label>
+              <input class="fc" id="cob-vanticipo" type="number" placeholder="0" oninput="calcCob()">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg"><label class="flabel">Fecha Pago Total</label>
+              <input class="fc" id="cob-fpago" type="date" oninput="calcCob()">
+              <span class="fhint">Fecha en que se recibió el pago completo</span>
+            </div>
+            <div class="fg"><label class="flabel">Valor Pago Total</label>
+              <input class="fc" id="cob-vpago" type="number" placeholder="0" oninput="calcCob()">
+            </div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Estado</label>
+            <select class="fc" id="cob-est">
+              <option value="pendiente">Pendiente</option>
+              <option value="anticipo">Anticipo recibido</option>
+              <option value="pagado">Pagado total</option>
+              <option value="revisar">En revisión</option>
+            </select>
+          </div>
+          <div class="fg"><label class="flabel">Notas</label><input class="fc" id="cob-notas"
+              placeholder="Observaciones…"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mCob')">Cancelar</button>
+        <button class="btn btn-pri" onclick="saveCob()">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL PAGAR ═════════════════════════════════════ -->
+  <div class="overlay" id="mPag">
+    <div class="modal">
+      <div class="modal-hd">
+        <div class="modal-title" id="mPagTitle">Nueva Obligación por Pagar</div>
+        <button class="modal-close" onclick="closeM('mPag')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pag-id">
+        <div class="fsec">
+          <div class="fsec-title">📎 Documento del Proveedor</div>
+          <div class="upload-zone" id="uploadZonePag" ondragover="dragOver(event,'uploadZonePag')"
+            ondragleave="dragLeave('uploadZonePag')" ondrop="dropFile(event,'pag')">
+            <input type="file" id="filePag" accept="image/*,.pdf" onchange="handleFile(this,'pag')">
+            <span class="upload-icon">📄</span>
+            <div class="upload-title">Arrastra o haz clic para subir la factura</div>
+            <div class="upload-hint">PDF, imagen o foto de la factura del proveedor</div>
+            <div class="upload-types">
+              <span class="upload-type-chip">PDF</span><span class="upload-type-chip">PNG</span>
+              <span class="upload-type-chip">JPG</span><span class="upload-type-chip">FOTO</span>
+            </div>
+          </div>
+          <div id="docPreviewPag"></div>
+        </div>
+        <div class="ai-panel" id="aiPanelPag" style="display:none;">
+          <div class="ai-panel-title">🤖 Datos extraídos por IA</div>
+          <div class="ai-status" id="aiStatusPag"></div>
+          <div class="ai-fields" id="aiFieldsPag"></div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-ai btn-sm" onclick="applyAIData('pag')">✓ Aplicar todos los datos</button>
+            <button class="btn btn-ghost btn-sm" onclick="hideAI('pag')">Ignorar</button>
+          </div>
+        </div>
+ 
+        <!-- ── Panel Detección de Anomalías IA ─────────── -->
+        <div id="anomaliasPanel" style="display:none;margin-bottom:12px;"></div>
+ 
+        <div class="frow">
+          <div class="fg"><label class="flabel">Tipo</label>
+            <select class="fc" id="pag-tipo">
+              <option>SERV</option>
+              <option>FC</option>
+              <option>NC</option>
+              <option>OTRO</option>
+            </select>
+          </div>
+          <div class="fg"><label class="flabel">Referencia / No. Factura</label>
+            <input class="fc" id="pag-ref" placeholder="Ej: CON-05 o No. de factura">
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">NIT Proveedor</label>
+            <input class="fc" id="pag-nit" placeholder="900123456"
+              oninput="autocompletarPorNit('pag-nit','pag-prov','proveedor');clearTimeout(window._anomT);window._anomT=setTimeout(()=>detectarAnomalias({}),900)">
+          </div>
+          <div class="fg"><label class="flabel">Proveedor / Razón Social</label>
+            <input class="fc" id="pag-prov" placeholder="Nombre del proveedor"
+              list="dProveedores"
+              oninput="autocompletarPorNombre('pag-prov','pag-nit','proveedor');clearTimeout(window._anomT);window._anomT=setTimeout(()=>detectarAnomalias({}),900)">
+            <datalist id="dProveedores"></datalist></div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Fecha Factura</label><input class="fc" id="pag-fecha" type="date"></div>
+          <div class="fg"><label class="flabel">Vencimiento</label><input class="fc" id="pag-venc" type="date"></div>
+        </div>
+ 
+        <div class="frow">
+          <div class="fg"><label class="flabel">Total Bruto (COP)</label>
+            <input class="fc" id="pag-total" type="number" placeholder="0" oninput="calcPag()">
+          </div>
+          <div class="fg"><label class="flabel">Neto a Pagar</label>
+            <input class="fc fc-ro-err" id="pag-neto" readonly>
+            <span class="fhint">Total − retenciones</span>
+          </div>
+        </div>
+ 
+        <div class="fsec">
+          <div class="fsec-title">🧾 Retenciones</div>
+          <div class="frow3">
+            <div class="fg">
+              <label class="flabel">Retefuente %</label>
+              <input class="fc" id="pag-retefuente-pct" type="number" step="0.01"
+                placeholder="Ej: 3.5" oninput="calcPag()">
+              <input class="fc fc-ro" id="pag-retefuente-val" readonly
+                style="margin-top:5px;" placeholder="$ valor">
+            </div>
+            <div class="fg">
+              <label class="flabel">ReteIVA %</label>
+              <input class="fc" id="pag-reteiva-pct" type="number" step="0.01"
+                placeholder="Ej: 15" oninput="calcPag()">
+              <input class="fc fc-ro" id="pag-reteiva-val" readonly
+                style="margin-top:5px;" placeholder="$ valor">
+            </div>
+            <div class="fg">
+              <label class="flabel">ReteICA %</label>
+              <input class="fc" id="pag-reteica-pct" type="number" step="0.01"
+                placeholder="Ej: 0.414" oninput="calcPag()">
+              <input class="fc fc-ro" id="pag-reteica-val" readonly
+                style="margin-top:5px;" placeholder="$ valor">
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:12px;color:var(--t3);">
+            💡 Si el proveedor está en el Maestro de Terceros, los % se cargan automáticamente.
+          </div>
+        </div>
+ 
+        <div class="frow">
+          <div class="fg"><label class="flabel">Pagado</label>
+            <input class="fc" id="pag-pagado" type="number" placeholder="0" oninput="calcPag()">
+          </div>
+          <div class="fg"><label class="flabel">Saldo Pendiente</label>
+            <input class="fc fc-ro-err" id="pag-saldo" readonly>
+            <span class="fhint">Neto − pagado</span>
+          </div>
+        </div>
+ 
+        <div class="fg"><label class="flabel">Estado</label>
+          <select class="fc" id="pag-est">
+            <option value="pendiente">Pendiente</option>
+            <option value="pagado">Pagado</option>
+            <option value="parcial">Parcial</option>
+          </select>
+        </div>
+        <div class="fg"><label class="flabel">Notas</label><textarea class="fc" id="pag-notas"
+            placeholder="Condiciones, detalles…"></textarea></div>
+ 
+        <!-- ── Categoría de Gasto IA ─────────────────── -->
+        <div class="fsec">
+          <div class="fsec-title">🏷 Categoría de Gasto</div>
+          <div class="frow" style="align-items:flex-end;gap:8px;">
+            <div class="fg">
+              <label class="flabel">Categoría</label>
+              <select class="fc" id="pag-categoria">
+                <option value="">— Sin categorizar —</option>
+                <option>Honorarios y consultoría</option>
+                <option>Software y licencias</option>
+                <option>Arriendo y servicios públicos</option>
+                <option>Papelería y suministros</option>
+                <option>Nómina y parafiscales</option>
+                <option>Publicidad y marketing</option>
+                <option>Transporte y logística</option>
+                <option>Mantenimiento y reparaciones</option>
+                <option>Impuestos y gravámenes</option>
+                <option>Otro</option>
+              </select>
+            </div>
+            <div style="flex-shrink:0;padding-bottom:1px;">
+              <button class="btn btn-ai btn-sm" id="btnClasificarGasto"
+                onclick="clasificarGasto()" title="Clasificar con IA">
+                🏷 Clasificar gasto
+              </button>
+            </div>
+          </div>
+          <div id="clasificacionResult" style="display:none;margin-top:8px;
+            background:var(--bg3);border-radius:var(--r2);padding:8px 12px;"></div>
+        </div>
+ 
+        <!-- ── Sugerencia de Fecha de Pago IA ────────── -->
+        <div class="fsec">
+          <div class="fsec-title" style="display:flex;justify-content:space-between;align-items:center;">
+            <span>📅 Sugerencia de Fecha de Pago</span>
+            <button class="btn btn-ai btn-sm" id="btnSugerirFecha"
+              onclick="sugerirFechaPago()" title="Sugerir fecha óptima con IA">
+              📅 Sugerir fecha de pago
+            </button>
+          </div>
+          <div id="sugerenciaFechaResult" style="display:none;margin-top:10px;"></div>
+          <div style="margin-top:6px;font-size:11px;color:var(--t3);">
+            💡 La IA analiza el flujo de caja proyectado y los ciclos de pago (días 15/30) para sugerir la fecha óptima.
+          </div>
+        </div>
+ 
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mPag')">Cancelar</button>
+        <button class="btn btn-pri" onclick="savePag()">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL ABONO ══════════════════════════════════════ -->
+  <div class="overlay" id="mAbono">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-hd">
+        <div class="modal-title">Registrar Abono</div>
+        <button class="modal-close" onclick="closeM('mAbono')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="ab-id">
+ 
+        <!-- Info de la factura -->
+        <div id="ab-info" style="background:var(--bg3);border-radius:var(--r2);
+          padding:12px;margin-bottom:14px;font-size:13px;"></div>
+ 
+        <!-- Nuevo abono -->
+        <div class="fsec">
+          <div class="fsec-title">➕ Nuevo abono</div>
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Tipo</label>
+              <select class="fc" id="ab-tipo">
+                <option value="parcial">Abono parcial</option>
+                <option value="total">Pago total</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="flabel">Fecha</label>
+              <input class="fc" id="ab-fecha" type="date">
+            </div>
+          </div>
+          <div class="fg">
+            <label class="flabel">Monto (COP)</label>
+            <input class="fc" id="ab-monto" type="number" placeholder="0"
+              oninput="previewAbono()">
+          </div>
+          <div id="ab-preview" style="font-size:12px;color:var(--t3);margin-top:4px;"></div>
+        </div>
+ 
+        <!-- Historial -->
+        <div class="fsec">
+          <div class="fsec-title">📋 Historial de abonos</div>
+          <div id="ab-historial"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mAbono')">Cancelar</button>
+        <button class="btn btn-ab" onclick="saveAbono()">✓ Registrar abono</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL ACUERDO DE PAGO ══════════════════════════ -->
+  <div class="overlay" id="mAcuerdo">
+    <div class="modal" style="max-width:560px;">
+      <div class="modal-hd">
+        <div class="modal-title">🤝 Acuerdo de Pago</div>
+        <button class="modal-close" onclick="closeM('mAcuerdo')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="ac-facturaId">
+ 
+        <!-- Info factura -->
+        <div id="ac-info" style="background:var(--bg3);border-radius:var(--r2);
+          padding:12px 14px;margin-bottom:14px;font-size:13px;"></div>
+ 
+        <!-- Formulario nuevo acuerdo -->
+        <div id="ac-form">
+          <div class="fsec">
+            <div class="fsec-title">📋 Condiciones del acuerdo</div>
+            <div class="frow">
+              <div class="fg">
+                <label class="flabel">Monto total acordado (COP)</label>
+                <input class="fc" id="ac-monto" type="number" placeholder="0"
+                  oninput="previewAcuerdo()">
+              </div>
+              <div class="fg">
+                <label class="flabel">Número de cuotas</label>
+                <input class="fc" id="ac-cuotas" type="number" min="1" max="60"
+                  placeholder="Ej: 3" oninput="previewAcuerdo()">
+              </div>
+            </div>
+            <div class="frow">
+              <div class="fg">
+                <label class="flabel">Fecha primera cuota</label>
+                <input class="fc" id="ac-fechaInicio" type="date" oninput="previewAcuerdo()">
+              </div>
+              <div class="fg">
+                <label class="flabel">Frecuencia de pago</label>
+                <select class="fc" id="ac-frecuencia" onchange="previewAcuerdo()">
+                  <option value="mensual">Mensual</option>
+                  <option value="quincenal">Quincenal</option>
+                  <option value="semanal">Semanal</option>
+                  <option value="personalizado">Personalizado</option>
+                </select>
+              </div>
+            </div>
+            <div class="fg">
+              <label class="flabel">Observaciones / Condiciones</label>
+              <textarea class="fc" id="ac-obs" rows="2"
+                placeholder="Condiciones especiales, garantías, compromisos…"></textarea>
+            </div>
+          </div>
+ 
+          <!-- Preview de cuotas -->
+          <div id="ac-preview" style="display:none;" class="fsec">
+            <div class="fsec-title">📅 Plan de cuotas generado</div>
+            <div id="ac-cuotas-preview"></div>
+          </div>
+        </div>
+ 
+        <!-- Historial de acuerdos existentes -->
+        <div id="ac-historial-wrap" style="display:none;" class="fsec">
+          <div class="fsec-title" style="justify-content:space-between;display:flex;align-items:center;">
+            <span>📂 Acuerdos vigentes</span>
+            <button class="btn btn-ghost" style="font-size:11px;padding:3px 8px;"
+              onclick="document.getElementById('ac-form').style.display='';
+                       document.getElementById('ac-historial-wrap').style.display='none'">
+              ＋ Nuevo acuerdo
+            </button>
+          </div>
+          <div id="ac-historial"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mAcuerdo')">Cancelar</button>
+        <button class="btn btn-pri" id="ac-btn-save" onclick="saveAcuerdo()">
+          💾 Guardar acuerdo
+        </button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL PAGO PROVEEDOR ════════════════════════════ -->
+  <div class="overlay" id="mPagoReg">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-hd">
+        <div class="modal-title">Registrar Pago</div><button class="modal-close" onclick="closeM('mPagoReg')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pr-id">
+        <div id="pr-info"
+          style="background:var(--bg3);border-radius:var(--r2);padding:12px;margin-bottom:14px;font-size:13px;"></div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Fecha</label><input class="fc" id="pr-fecha" type="date"></div>
+          <div class="fg"><label class="flabel">Monto (COP)</label><input class="fc" id="pr-monto" type="number"
+              placeholder="0"></div>
+        </div>
+        <div class="fg"><label class="flabel">Referencia / comprobante</label><input class="fc" id="pr-ref"
+            placeholder="No. transferencia…"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mPagoReg')">Cancelar</button>
+        <button class="btn btn-pri" onclick="savePagoReg()">✓ Confirmar pago</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL VER DOCUMENTO ═════════════════════════════ -->
+  <div class="overlay" id="mDocViewer">
+    <div class="modal" style="max-width:760px;">
+      <div class="modal-hd">
+        <div class="modal-title" id="mDocTitle">Documento adjunto</div><button class="modal-close"
+          onclick="closeM('mDocViewer')">✕</button>
+      </div>
+      <div class="modal-body" style="padding:12px;">
+        <div class="doc-viewer" id="docViewerContent"></div>
+        <div style="margin-top:12px;display:flex;gap:8px;justify-content:flex-end;">
+          <a id="docDownloadLink" href="#" download class="btn btn-ghost btn-sm"
+            target="_blank" style="display:none;">⬇ Descargar</a>
+          <button class="btn btn-ghost btn-sm" onclick="closeM('mDocViewer')">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- ══ MODAL ESTADO DE CUENTA ════════════════════════════ -->
+  <div class="overlay" id="mEstadoCuenta">
+    <div class="modal" style="max-width:860px;width:96vw;">
+      <div class="modal-hd">
+        <div class="modal-title" id="ecTitle">Estado de Cuenta</div>
+        <button class="modal-close" onclick="closeM('mEstadoCuenta')">✕</button>
+      </div>
+      <div class="modal-body" style="padding:0;max-height:82vh;overflow-y:auto;">
+        <!-- Cabecera del tercero -->
+        <div id="ecHeader" style="padding:16px 20px;border-bottom:1px solid var(--border);"></div>
+        <!-- KPIs -->
+        <div id="ecKpis" style="padding:14px 20px;border-bottom:1px solid var(--border);
+          display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;"></div>
+        <!-- Tabs internas: Cobrar / Pagar / Movimientos -->
+        <div style="display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 20px;">
+          <button class="ec-tab active" data-ectab="cobrar" onclick="switchEcTab('cobrar')">
+            💰 Por Cobrar
+          </button>
+          <button class="ec-tab" data-ectab="pagar" onclick="switchEcTab('pagar')">
+            📤 Por Pagar
+          </button>
+          <button class="ec-tab" data-ectab="movimientos" onclick="switchEcTab('movimientos')">
+            📋 Movimientos
+          </button>
+        </div>
+        <div id="ecContent" style="padding:16px 20px;min-height:200px;"></div>
+      </div>
+      <div class="modal-foot" style="justify-content:space-between;">
+        <div style="font-size:11px;color:var(--t3);" id="ecFecha"></div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-ghost" onclick="_ecCopiarTexto()" style="font-size:12px;">
+            📋 Copiar
+          </button>
+          <button class="btn btn-ghost" onclick="_ecExportarPDF()" style="font-size:12px;">
+            📄 Exportar PDF
+          </button>
+          <button class="btn btn-ghost" onclick="closeM('mEstadoCuenta')">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+ 
+  <!-- ══ MODAL TERCEROS ══════════════════════════════════ -->
+  <div class="overlay" id="mTerc">
+    <div class="modal">
+      <div class="modal-hd">
+        <div class="modal-title" id="mTercTitle">Nuevo Tercero</div>
+        <button class="modal-close" onclick="closeM('mTerc')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="terc-id">
+ 
+        <div class="frow">
+          <div class="fg"><label class="flabel">Tipo</label>
+            <select class="fc" id="terc-tipo">
+              <option value="cliente">Cliente</option>
+              <option value="proveedor">Proveedor</option>
+              <option value="ambos">Cliente + Proveedor</option>
+            </select></div>
+          <div class="fg"><label class="flabel">NIT (sin dígito de verificación)</label>
+            <input class="fc" id="terc-nit" placeholder="900123456"></div>
+        </div>
+        <div class="fg"><label class="flabel">Razón Social</label>
+          <input class="fc" id="terc-nombre" placeholder="Nombre completo o empresa"></div>
+        <div class="fsec">
+          <div class="fsec-title">
+            🏛️ Régimen Tributario (DIAN)
+            <a href="https://www.dian.gov.co/impuestos/personas/Renta-Personas-Naturales-AG-2020/Paginas/Registro-Unico-Tributario.aspx"
+              target="_blank" rel="noopener"
+              style="font-size:10px;font-weight:500;color:var(--teal);
+                text-decoration:none;margin-left:8px;
+                background:var(--teal-dim);padding:2px 8px;border-radius:4px;">
+              Ver info DIAN ↗
+            </a>
+          </div>
+ 
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Régimen de IVA</label>
+              <select class="fc" id="terc-regimen-iva">
+                <option value="">Seleccionar…</option>
+                <option value="responsable">Responsable de IVA (antes Régimen Común)</option>
+                <option value="no-responsable">No Responsable de IVA (antes Régimen Simplificado)</option>
+              </select>
+              <span class="fhint">Responsable: factura con IVA · No responsable: no cobra IVA</span>
+            </div>
+            <div class="fg">
+              <label class="flabel">Tipo de contribuyente</label>
+              <select class="fc" id="terc-tipo-contribuyente">
+                <option value="">Seleccionar…</option>
+                <option value="gran-contribuyente">Gran Contribuyente</option>
+                <option value="persona-juridica">Persona Jurídica</option>
+                <option value="persona-natural">Persona Natural</option>
+                <option value="entidad-publica">Entidad Pública</option>
+                <option value="no-contribuyente">No Contribuyente</option>
+              </select>
+            </div>
+          </div>
+ 
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Responsabilidad fiscal</label>
+              <select class="fc" id="terc-responsabilidad">
+                <option value="">Seleccionar…</option>
+                <option value="05">05 — Impto. renta y complementarios</option>
+                <option value="07">07 — Retención en la fuente a título de renta</option>
+                <option value="09">09 — Retención en la fuente en IVA</option>
+                <option value="11">11 — Ventas · Régimen común</option>
+                <option value="12">12 — Autoretenedor</option>
+                <option value="13">13 — Gran Contribuyente</option>
+                <option value="14">14 — Informante de exógena</option>
+                <option value="22">22 — Obligado a facturar electrónicamente</option>
+                <option value="48">48 — Impuesto sobre las ventas – IVA</option>
+                <option value="49">49 — No obligado a declarar IVA</option>
+              </select>
+              <span class="fhint">
+                Código del RUT — sección 53.
+                <a href="https://www.dian.gov.co/impuestos/RUT/Paginas/Consultas-RUT.aspx"
+                  target="_blank" rel="noopener"
+                  style="color:var(--teal);text-decoration:none;">
+                  Consultar RUT en DIAN ↗
+                </a>
+              </span>
+            </div>
+            <div class="fg">
+              <label class="flabel">Autoretenedor de renta</label>
+              <select class="fc" id="terc-autoretenedor">
+                <option value="no">No</option>
+                <option value="si">Sí — descuenta su propia Retefuente</option>
+              </select>
+              <span class="fhint">Si es autoretenedor, no se le aplica Retefuente.</span>
+            </div>
+          </div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Ciudad</label>
+            <input class="fc" id="terc-ciudad" placeholder="Medellín"></div>
+          <div class="fg"><label class="flabel">Dirección</label>
+            <input class="fc" id="terc-dir" placeholder="Calle 10 # 20-30"></div>
+        </div>
+        <div class="frow">
+          <div class="fg"><label class="flabel">Persona de contacto</label>
+            <input class="fc" id="terc-contacto" placeholder="Nombre"></div>
+          <div class="fg"><label class="flabel">Teléfono</label>
+            <input class="fc" id="terc-tel" placeholder="3001234567"></div>
+        </div>
+        <div class="fg"><label class="flabel">Correo electrónico</label>
+          <input class="fc" id="terc-email" type="email" placeholder="contacto@empresa.com"></div>
+ 
+        <div class="fsec">
+          <div class="fsec-title">💳 Condiciones comerciales</div>
+          <div class="frow">
+            <div class="fg"><label class="flabel">Plazo de crédito (días)</label>
+              <input class="fc" id="terc-plazo" type="number" placeholder="30"></div>
+            <div class="fg"><label class="flabel">Límite de crédito (COP)</label>
+              <input class="fc" id="terc-limite" type="number" placeholder="0">
+              <span class="fhint">0 = sin límite definido</span></div>
+          </div>
+        </div>
+ 
+        <div class="fsec">
+          <div class="fsec-title">🧾 Retenciones (%)</div>
+          <div class="frow3">
+            <div class="fg"><label class="flabel">Retefuente %</label>
+              <input class="fc" id="terc-retefuente" type="number"
+                step="0.01" placeholder="Ej: 3.5"></div>
+            <div class="fg"><label class="flabel">ReteIVA %</label>
+              <input class="fc" id="terc-reteiva" type="number"
+                step="0.01" placeholder="Ej: 15"></div>
+            <div class="fg"><label class="flabel">ReteICA %</label>
+              <input class="fc" id="terc-reteica" type="number"
+                step="0.01" placeholder="Ej: 0.414"></div>
+          </div>
+          <span class="fhint">Estos valores se autocompletan al seleccionar el tercero en una factura (Paso 2 — Retenciones)</span>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mTerc')">Cancelar</button>
+        <button class="btn btn-pri" onclick="saveTerc()">💾 Guardar</button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL CONFIRMAR ELIMINACIÓN ════════════════════ -->
+  <div class="overlay" id="mConfirmDel">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-body" style="padding:28px 24px;text-align:center;">
+        <div style="width:56px;height:56px;border-radius:50%;
+          background:var(--err-dim);border:2px solid var(--err);
+          display:flex;align-items:center;justify-content:center;
+          font-size:24px;margin:0 auto 16px;">🗑</div>
+        <div style="font-family:'Outfit',sans-serif;font-size:17px;
+          font-weight:800;color:var(--t0);margin-bottom:8px;"
+          id="delModalTitle">¿Eliminar registro?</div>
+        <div style="font-size:13px;color:var(--t3);margin-bottom:6px;line-height:1.5;"
+          id="delModalDesc"></div>
+        <div style="font-size:12px;color:var(--err);margin-bottom:24px;"
+          id="delModalWarn">Esta acción no se puede deshacer.</div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost" style="flex:1;justify-content:center;"
+            onclick="closeM('mConfirmDel')">Cancelar</button>
+          <button class="btn btn-del" style="flex:1;justify-content:center;padding:9px;"
+            id="delModalBtn">Sí, eliminar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL NOTA CRÉDITO / DÉBITO ════════════════════ -->
+  <div class="overlay" id="mNota">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-hd">
+        <div class="modal-title">Nota Crédito / Débito</div>
+        <button class="modal-close" onclick="closeM('mNota')">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="nota-factura-id">
+ 
+        <!-- Info de la factura -->
+        <div id="nota-info" style="background:var(--bg3);border-radius:var(--r2);
+          padding:12px;margin-bottom:14px;font-size:13px;"></div>
+ 
+        <!-- Tipo de nota -->
+        <div class="frow">
+          <div class="fg">
+            <label class="flabel">Tipo de Nota</label>
+            <select class="fc" id="nota-tipo" onchange="onNotaTipoChange()">
+              <option value="NC">NC — Nota Crédito (reduce el saldo)</option>
+              <option value="ND">ND — Nota Débito (aumenta el saldo)</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label class="flabel">Número de Nota</label>
+            <input class="fc" id="nota-numero" placeholder="Ej: NC-001">
+          </div>
+        </div>
+ 
+        <div class="frow">
+          <div class="fg">
+            <label class="flabel">Fecha</label>
+            <input class="fc" id="nota-fecha" type="date">
+          </div>
+          <div class="fg">
+            <label class="flabel">Valor</label>
+            <input class="fc" id="nota-valor" type="number" placeholder="0"
+              oninput="previewNota()">
+          </div>
+        </div>
+ 
+        <div class="fg">
+          <label class="flabel">Motivo / Concepto</label>
+          <select class="fc" id="nota-motivo">
+            <option value="">Seleccionar motivo…</option>
+            <optgroup label="Notas Crédito">
+              <option value="devolucion">Devolución de mercancía</option>
+              <option value="descuento">Descuento comercial</option>
+              <option value="error-factura">Error en la factura</option>
+              <option value="anulacion-parcial">Anulación parcial</option>
+              <option value="nc-otro">Otro (NC)</option>
+            </optgroup>
+            <optgroup label="Notas Débito">
+              <option value="gastos-financieros">Gastos financieros / intereses</option>
+              <option value="diferencia-cambio">Diferencia en cambio</option>
+              <option value="cobro-adicional">Cobro adicional</option>
+              <option value="nd-otro">Otro (ND)</option>
+            </optgroup>
+          </select>
+        </div>
+ 
+        <div class="fg">
+          <label class="flabel">Observaciones</label>
+          <textarea class="fc" id="nota-obs" rows="2"
+            placeholder="Detalle adicional…"></textarea>
+        </div>
+ 
+        <!-- Preview del impacto -->
+        <div id="nota-preview" style="display:none;background:var(--bg3);
+          border-radius:var(--r2);padding:12px;font-size:13px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mNota')">Cancelar</button>
+        <button class="btn btn-pri" id="nota-btn-save" onclick="saveNota()">
+          💾 Aplicar Nota
+        </button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL NOTIFICACIONES EMAIL ══════════════════════ -->
+  <div class="overlay" id="mNotif">
+    <div class="modal" style="max-width:540px;">
+      <div class="modal-hd">
+        <div class="modal-title">🔔 Alertas de Vencimiento</div>
+        <button class="modal-close" onclick="closeM('mNotif')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="background:var(--teal-dim);border:1px solid rgba(0,212,222,.2);
+          border-radius:var(--r);padding:10px 14px;font-size:12px;color:var(--teal);
+          margin-bottom:16px;line-height:1.6;">
+          💡 Selecciona las facturas a notificar. El sistema abrirá tu cliente de correo
+          con el email pre-redactado listo para enviar.
+        </div>
+ 
+        <!-- Filtro -->
+        <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;
+            font-size:13px;cursor:pointer;color:var(--t1);">
+            <input type="checkbox" id="notif-vencidas" checked
+              onchange="renderListaNotif()">
+            <span class="badge b-err">Vencidas</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;
+            font-size:13px;cursor:pointer;color:var(--t1);">
+            <input type="checkbox" id="notif-porvencer" checked
+              onchange="renderListaNotif()">
+            <span class="badge b-warn">Por vencer</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;
+            font-size:13px;cursor:pointer;color:var(--t1);">
+            <input type="checkbox" id="notif-anticipo"
+              onchange="renderListaNotif()">
+            <span class="badge b-blue">Con anticipo</span>
+          </label>
+        </div>
+ 
+        <!-- Lista de facturas -->
+        <div id="notif-lista" style="max-height:300px;overflow-y:auto;
+          border:1px solid var(--border);border-radius:var(--r2);"></div>
+ 
+        <div style="margin-top:12px;font-size:12px;color:var(--t3);"
+          id="notif-seleccionadas">0 facturas seleccionadas</div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" onclick="closeM('mNotif')">Cancelar</button>
+        <button class="btn" style="background:var(--warn-dim);color:var(--warn);
+          border:1px solid rgba(246,165,0,.3);"
+          onclick="seleccionarTodasNotif()">☑ Todas</button>
+        <button class="btn btn-pri" onclick="enviarNotificaciones()">
+          📧 Abrir correos
+        </button>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ MODAL SELECTOR EMPRESA ═════════════════════════ -->
+  <div class="overlay" id="mEmpresa">
+    <div class="modal" style="max-width:440px;">
+      <div class="modal-hd">
+        <div class="modal-title">🏢 Seleccionar Empresa</div>
+        <button class="modal-close" onclick="closeM('mEmpresa')">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="emp-lista" style="margin-bottom:14px;"></div>
+        <div style="border-top:1px solid var(--border);padding-top:14px;" id="emp-nueva-wrap">
+          <button class="btn btn-pri" onclick="crearNuevaEmpresa()"
+            style="width:100%;justify-content:center;">
+            ➕ Crear nueva empresa
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <!-- ══ WIZARD EMPRESA ════════════════════════════════ -->
+  <div class="overlay" id="mWizardEmpresa">
+    <div class="modal" style="max-width:600px;width:95%;">
+ 
+      <!-- Header -->
+      <div class="modal-hd">
+        <div>
+          <div class="modal-title">🏢 Datos de la Empresa</div>
+          <div id="wz-titulo-paso" style="font-size:11px;color:var(--t3);margin-top:2px;"></div>
+        </div>
+        <button class="modal-close" onclick="closeM('mWizardEmpresa')">✕</button>
+      </div>
+ 
+      <!-- Barra de progreso -->
+      <div style="background:var(--bg3);height:4px;border-radius:2px;margin:0 24px 4px;">
+        <div id="wz-progress" style="height:4px;border-radius:2px;
+          background:var(--teal);transition:width .3s ease;width:25%;"></div>
+      </div>
+ 
+      <!-- Indicadores de paso -->
+      <div style="display:flex;gap:8px;align-items:center;padding:12px 24px 4px;">
+        <div id="wz-dot-1" style="width:26px;height:26px;border-radius:50%;
+          display:flex;align-items:center;justify-content:center;
+          font-size:11px;cursor:default;transition:.2s;">1</div>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <div id="wz-dot-2" style="width:26px;height:26px;border-radius:50%;
+          display:flex;align-items:center;justify-content:center;
+          font-size:11px;cursor:default;transition:.2s;">2</div>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <div id="wz-dot-3" style="width:26px;height:26px;border-radius:50%;
+          display:flex;align-items:center;justify-content:center;
+          font-size:11px;cursor:default;transition:.2s;">3</div>
+        <div style="flex:1;height:1px;background:var(--border);"></div>
+        <div id="wz-dot-4" style="width:26px;height:26px;border-radius:50%;
+          display:flex;align-items:center;justify-content:center;
+          font-size:11px;cursor:default;transition:.2s;">4</div>
+      </div>
+ 
+      <div class="modal-body" style="max-height:65vh;overflow-y:auto;">
+ 
+        <!-- ── PASO 1: Identificación Legal ─────────── -->
+        <div id="wz-paso-1">
+          <div class="frow" style="display:flex;flex-wrap:nowrap;gap:10px;align-items:flex-end;">
+            <div class="fg" style="flex:1;min-width:0;">
+              <label class="flabel">Razón Social / Nombre *</label>
+              <input class="fc" id="wz-razon" placeholder="Empresa S.A.S.">
+            </div>
+            <div class="fg" style="width:160px;flex-shrink:0;">
+              <label class="flabel">NIT *</label>
+              <input class="fc" id="wz-nit" placeholder="900123456">
+            </div>
+            <div class="fg" style="width:64px;flex-shrink:0;">
+              <label class="flabel">D.V.</label>
+              <input class="fc" id="wz-dv" placeholder="7" maxlength="1">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Tipo de empresa *</label>
+              <select class="fc" id="wz-tipo">
+                <option value="">— Selecciona —</option>
+                <option value="SAS">S.A.S.</option>
+                <option value="SAS BIC">S.A.S. BIC</option>
+                <option value="LTDA">Ltda.</option>
+                <option value="SA">S.A.</option>
+                <option value="Persona Natural">Persona Natural</option>
+                <option value="Empresa Unipersonal">Empresa Unipersonal</option>
+                <option value="Cooperativa">Cooperativa</option>
+                <option value="Fundación">Fundación</option>
+                <option value="Otro">Otro</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="flabel">Fecha de constitución</label>
+              <input class="fc" type="date" id="wz-fecha-const">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">País de registro *</label>
+              <input class="fc" id="wz-pais-reg" placeholder="Colombia"
+                oninput="wzOnPaisReg(this.value)">
+            </div>
+            <div class="fg">
+              <label class="flabel">Ciudad de registro *</label>
+              <select class="fc" id="wz-ciudad-reg-sel" onchange="document.getElementById('wz-ciudad-reg').value=this.value">
+                <option value="">— Selecciona ciudad —</option>
+              </select>
+              <input class="fc" id="wz-ciudad-reg" placeholder="Ciudad" style="display:none;margin-top:6px;">
+            </div>
+          </div>
+ 
+          <!-- Logo y RUT -->
+          <div class="frow" style="margin-top:4px;align-items:flex-start;">
+            <!-- Logo -->
+            <div class="fg">
+              <label class="flabel">Logo de la empresa <span style="color:var(--t3);">(opcional · PNG/JPG/SVG, máx 2MB)</span></label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div id="wz-logo-preview"
+                  style="display:flex;align-items:center;gap:8px;min-height:36px;">
+                  <span style="font-size:11px;color:var(--t3);">Sin logo</span>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+                  background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);
+                  padding:6px 12px;font-size:11px;color:var(--t1);">
+                  📁 Elegir imagen
+                  <input type="file" id="wz-logo-input" accept="image/*" style="display:none;"
+                    onchange="wzLogoSeleccionado(this)">
+                </label>
+                <button id="wz-logo-del" onclick="wzLogoEliminar()"
+                  style="display:none;background:var(--err-dim);color:var(--err);
+                    border:1px solid rgba(240,79,79,.2);padding:5px 9px;
+                    border-radius:var(--r);cursor:pointer;font-size:11px;">
+                  🗑 Quitar
+                </button>
+              </div>
+            </div>
+ 
+            <!-- RUT -->
+            <div class="fg">
+              <label class="flabel">RUT <span style="color:var(--t3);">(opcional · PDF o imagen, máx 5MB)</span></label>
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <div id="wz-rut-preview"
+                  style="display:flex;align-items:center;gap:8px;min-height:36px;">
+                  <span style="font-size:11px;color:var(--t3);">Sin RUT cargado</span>
+                </div>
+                <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+                  background:var(--bg3);border:1px solid var(--border);border-radius:var(--r);
+                  padding:6px 12px;font-size:11px;color:var(--t1);">
+                  📁 Elegir archivo
+                  <input type="file" id="wz-rut-input" accept=".pdf,image/*" style="display:none;"
+                    onchange="wzRutSeleccionado(this)">
+                </label>
+                <button id="wz-rut-del" onclick="wzRutEliminar()"
+                  style="display:none;background:var(--err-dim);color:var(--err);
+                    border:1px solid rgba(240,79,79,.2);padding:5px 9px;
+                    border-radius:var(--r);cursor:pointer;font-size:11px;">
+                  🗑 Quitar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+ 
+        <!-- ── PASO 2: Información de Contacto ──────── -->
+        <div id="wz-paso-2" style="display:none;">
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Correo corporativo *</label>
+              <input class="fc" type="email" id="wz-correo-corp" placeholder="contacto@empresa.com">
+            </div>
+            <div class="fg">
+              <label class="flabel">Teléfono corporativo *</label>
+              <input class="fc" id="wz-tel-corp" placeholder="+57 601 1234567">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg" style="flex:2;">
+              <label class="flabel">Dirección *</label>
+              <input class="fc" id="wz-direccion" placeholder="Cra 7 # 32-15 Of. 501">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">País *</label>
+              <input class="fc" id="wz-pais-cont" placeholder="Colombia"
+                oninput="wzOnPaisCont(this.value)">
+            </div>
+            <div class="fg">
+              <label class="flabel">Departamento</label>
+              <select class="fc" id="wz-depto-sel" onchange="wzOnDeptoChange(this.value)" style="display:none;">
+                <option value="">— Selecciona —</option>
+              </select>
+              <input class="fc" id="wz-depto" placeholder="Departamento">
+            </div>
+            <div class="fg">
+              <label class="flabel">Ciudad *</label>
+              <select class="fc" id="wz-ciudad-cont-sel" onchange="document.getElementById('wz-ciudad-cont').value=this.value" style="display:none;">
+                <option value="">— Selecciona ciudad —</option>
+              </select>
+              <input class="fc" id="wz-ciudad-cont" placeholder="Bogotá">
+            </div>
+          </div>
+        </div>
+ 
+        <!-- ── PASO 3: Representante Legal ──────────── -->
+        <div id="wz-paso-3" style="display:none;">
+          <div class="frow">
+            <div class="fg" style="flex:2;">
+              <label class="flabel">Nombre completo *</label>
+              <input class="fc" id="wz-rl-nombre" placeholder="Juan Pérez Gómez">
+            </div>
+            <div class="fg">
+              <label class="flabel">Cargo *</label>
+              <input class="fc" id="wz-rl-cargo" placeholder="Gerente General">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Tipo de documento *</label>
+              <select class="fc" id="wz-rl-tipo-doc">
+                <option value="">— Selecciona —</option>
+                <option value="CC">Cédula de Ciudadanía</option>
+                <option value="CE">Cédula de Extranjería</option>
+                <option value="Pasaporte">Pasaporte</option>
+                <option value="NIT">NIT</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="flabel">Número de documento *</label>
+              <input class="fc" id="wz-rl-num-doc" placeholder="1020304050">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Correo electrónico *</label>
+              <input class="fc" type="email" id="wz-rl-correo" placeholder="representante@empresa.com">
+            </div>
+            <div class="fg">
+              <label class="flabel">Teléfono</label>
+              <input class="fc" id="wz-rl-tel" placeholder="+57 300 1234567">
+            </div>
+          </div>
+        </div>
+ 
+        <!-- ── PASO 4: Información Tributaria ────────── -->
+        <div id="wz-paso-4" style="display:none;">
+          <div class="frow">
+            <div class="fg">
+              <label class="flabel">Régimen tributario *</label>
+              <select class="fc" id="wz-regimen">
+                <option value="">— Selecciona —</option>
+                <option value="Simplificado">Régimen Simplificado</option>
+                <option value="Común">Régimen Común</option>
+                <option value="Gran Contribuyente">Gran Contribuyente</option>
+                <option value="Autorretenedor">Autorretenedor</option>
+              </select>
+            </div>
+            <div class="fg">
+              <label class="flabel">Responsabilidad de IVA *</label>
+              <select class="fc" id="wz-resp-iva">
+                <option value="">— Selecciona —</option>
+                <option value="Responsable de IVA">Responsable de IVA</option>
+                <option value="No responsable de IVA">No responsable de IVA</option>
+              </select>
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg" style="max-width:130px;">
+              <label class="flabel">Código CIIU</label>
+              <input class="fc" id="wz-ciiu" placeholder="6201">
+            </div>
+            <div class="fg">
+              <label class="flabel">Descripción actividad económica</label>
+              <input class="fc" id="wz-ciiu-desc" placeholder="Actividades de desarrollo de software">
+            </div>
+          </div>
+          <div class="frow">
+            <div class="fg" style="max-width:150px;">
+              <label class="flabel">Moneda principal *</label>
+              <select class="fc" id="wz-moneda">
+                <option value="COP">COP — Peso colombiano</option>
+                <option value="USD">USD — Dólar</option>
+                <option value="EUR">EUR — Euro</option>
+              </select>
+            </div>
+          </div>
+          <!-- Datos bancarios (opcionales) -->
+          <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);">
+            <div style="font-size:11px;font-weight:600;color:var(--t3);margin-bottom:10px;
+              text-transform:uppercase;letter-spacing:.5px;">Datos bancarios (opcional)</div>
+            <div class="frow">
+              <div class="fg">
+                <label class="flabel">Banco</label>
+                <select class="fc" id="wz-banco">
+                  <option value="">— Selecciona banco —</option>
+                  <option>Bancolombia</option>
+                  <option>Banco de Bogotá</option>
+                  <option>Davivienda</option>
+                  <option>BBVA Colombia</option>
+                  <option>Banco Popular</option>
+                  <option>Banco de Occidente</option>
+                  <option>Banco Agrario</option>
+                  <option>Banco Caja Social</option>
+                  <option>Colpatria</option>
+                  <option>Banco Falabella</option>
+                  <option>Banco Finandina</option>
+                  <option>Banco GNB Sudameris</option>
+                  <option>Banco Itaú</option>
+                  <option>Banco Mundo Mujer</option>
+                  <option>Banco Pichincha</option>
+                  <option>Banco Serfinanza</option>
+                  <option>Banco W</option>
+                  <option>Bancamía</option>
+                  <option>Citibank Colombia</option>
+                  <option>Confiar Cooperativa Financiera</option>
+                  <option>Coopcentral</option>
+                  <option>Daviplata</option>
+                  <option>Lulo Bank</option>
+                  <option>Nequi</option>
+                  <option>Nubank Colombia</option>
+                  <option>Rappipay</option>
+                  <option>Scotiabank Colpatria</option>
+                  <option>Ualá</option>
+                  <option>Otro</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label class="flabel">Tipo de cuenta</label>
+                <select class="fc" id="wz-tipo-cuenta">
+                  <option value="">— Selecciona —</option>
+                  <option value="Ahorros">Ahorros</option>
+                  <option value="Corriente">Corriente</option>
+                </select>
+              </div>
+              <div class="fg">
+                <label class="flabel">Número de cuenta</label>
+                <input class="fc" id="wz-num-cuenta" placeholder="02900012345">
+              </div>
+            </div>
+          </div>
+        </div>
+ 
+      </div><!-- /modal-body -->
+ 
+      <!-- Footer con botones de navegación -->
+      <div style="display:flex;justify-content:space-between;align-items:center;
+        padding:16px 24px;border-top:1px solid var(--border);">
+        <button id="wz-btn-prev" class="btn btn-ghost"
+          onclick="wizardAnterior()" style="display:none;">
+          ← Anterior
+        </button>
+        <div style="flex:1;"></div>
+        <button id="wz-btn-next" class="btn btn-pri"
+          onclick="wizardSiguiente()">
+          Siguiente →
+        </button>
+        <button id="wz-btn-save" class="btn btn-pri"
+          onclick="wizardGuardar()" style="display:none;">
+          💾 Guardar empresa
+        </button>
+      </div>
+ 
+    </div>
+  </div>
+  <!-- /WIZARD EMPRESA -->
+ 
+  <!-- ══ MODAL IMPORTAR EXCEL ═══════════════════════════ -->
+  <div class="overlay" id="mImportar">
+    <div class="modal" style="max-width:780px;width:96%;">
+      <div class="modal-hd">
+        <div>
+          <div class="modal-title" id="imp-titulo">Importar</div>
+          <div id="imp-instruccion" style="font-size:11px;color:var(--t3);margin-top:2px;"></div>
+        </div>
+        <button class="modal-close" onclick="closeM('mImportar')">✕</button>
+      </div>
+ 
+      <div class="modal-body" style="max-height:72vh;overflow-y:auto;">
+ 
+        <!-- Paso 1: Plantilla + subida -->
+        <div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap;margin-bottom:16px;">
+          <div style="flex:1;min-width:220px;background:var(--bg3);border-radius:var(--r2);
+            padding:14px;border:1px solid var(--border);">
+            <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:8px;">
+              1. Descarga la plantilla
+            </div>
+            <button class="btn btn-ghost" onclick="descargarPlantilla()"
+              style="width:100%;justify-content:center;font-size:12px;">
+              📋 Descargar plantilla Excel
+            </button>
+            <div style="font-size:10px;color:var(--t3);margin-top:8px;">
+              Llena la plantilla con tus datos y guárdala como .xlsx
+            </div>
+          </div>
+ 
+          <div style="flex:1;min-width:220px;background:var(--bg3);border-radius:var(--r2);
+            padding:14px;border:1px solid var(--border);">
+            <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:8px;">
+              2. Sube tu archivo Excel
+            </div>
+            <label style="display:flex;align-items:center;justify-content:center;gap:8px;
+              background:var(--teal-dim);border:1px dashed var(--teal);border-radius:var(--r);
+              padding:10px;cursor:pointer;font-size:12px;color:var(--teal);width:100%;box-sizing:border-box;">
+              📂 Seleccionar archivo .xlsx
+              <input type="file" id="imp-file-input" accept=".xlsx,.xls"
+                onchange="impLeerArchivo(this)" style="display:none;">
+            </label>
+            <div style="font-size:10px;color:var(--t3);margin-top:8px;">
+              Máximo 500 filas por archivo
+            </div>
+          </div>
+        </div>
+ 
+        <!-- Resumen de validación -->
+        <div id="imp-resumen" style="font-size:12px;margin-bottom:10px;min-height:18px;"></div>
+ 
+        <!-- Barra de progreso -->
+        <div id="imp-progress" style="display:none;margin-bottom:12px;">
+          <div style="font-size:11px;color:var(--t3);margin-bottom:4px;">
+            Importando… <span id="imp-progress-lbl"></span>
+          </div>
+          <div style="background:var(--bg3);border-radius:6px;height:8px;overflow:hidden;">
+            <div id="imp-progress-bar" style="height:8px;background:var(--teal);
+              border-radius:6px;width:0%;transition:width .2s ease;"></div>
+          </div>
+        </div>
+ 
+        <!-- Vista previa de filas -->
+        <div id="imp-preview-area" style="display:none;">
+          <div style="font-size:12px;font-weight:600;color:var(--t2);margin-bottom:8px;">
+            Vista previa — revisa y ajusta la acción de cada fila
+          </div>
+          <div id="imp-tabla-preview"></div>
+        </div>
+ 
+      </div><!-- /modal-body -->
+ 
+      <div style="display:flex;justify-content:space-between;align-items:center;
+        padding:14px 24px;border-top:1px solid var(--border);">
+        <button class="btn btn-ghost" onclick="closeM('mImportar')">Cancelar</button>
+        <button id="imp-btn-confirmar" class="btn btn-pri"
+          onclick="confirmarImportacion()" style="display:none;">
+          ✅ Importar filas válidas
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- /MODAL IMPORTAR -->
+ 
+  <!-- ══ MODAL PERFIL DE USUARIO ══════════════════════ -->
+  <div class="overlay" id="mPerfil">
+    <div class="modal" style="max-width:640px;width:95%;">
+      <div class="modal-hd">
+        <div class="modal-title">Mi Perfil</div>
+        <button class="modal-close" onclick="closeM('mPerfil')">✕</button>
+      </div>
+      <!-- Tabs -->
+      <div id="perfil-tabs"
+        style="display:flex;border-bottom:1px solid var(--border);padding:0 20px;
+          overflow-x:auto;gap:0;"></div>
+      <!-- Contenido -->
+      <div class="modal-body" id="perfil-body"
+        style="max-height:68vh;overflow-y:auto;min-height:200px;"></div>
+    </div>
+  </div>
+  <!-- /MODAL PERFIL -->
+ 
+  <script src="js/perfil.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-storage-compat.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/claude-proxy.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auditoria.js"></script>
+  <script src="js/estado-cuenta.js"></script>
+  <script src="js/acuerdos.js"></script>
+  <script src="js/status.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/cobrar.js"></script>
+  <script src="js/pagar.js"></script>
+  <script src="js/terceros.js"></script>
+  <script src="js/cartera-edades.js"></script>
+  <script src="js/indicadores.js"></script>
+  <script src="js/reporte.js"></script>
+  <script src="js/reporte-excel.js"></script>
+  <script src="js/notas.js"></script>
+  <script src="js/conciliacion.js"></script>
+  <script src="js/notificaciones.js"></script>
+  <script src="js/importar-exportar.js"></script>
+  <script src="js/empresa.js"></script>
+  <script src="js/permisos.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ia-asistente.js"></script>
+  <script src="js/auth.js"></script>
+ 
+ 
+  <!-- ══ MODAL PERMISOS DE USUARIO ════════════════════ -->
+  <div class="overlay" id="mPermisos">
+    <div class="modal" style="max-width:680px;width:96%;">
+      <div class="modal-hd">
+        <div>
+          <div class="modal-title">🔐 Permisos de usuario</div>
+          <div style="font-size:11px;color:var(--t3);margin-top:2px;">
+            <span id="perm-usuario-nombre" style="font-weight:600;color:var(--teal);"></span>
+            &nbsp;·&nbsp;<span id="perm-usuario-email"></span>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeM('mPermisos')">✕</button>
+      </div>
+      <div class="modal-body" style="max-height:70vh;overflow-y:auto;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px;
+          padding:12px 14px;background:var(--bg3);border-radius:var(--r2);border:1px solid var(--border);">
+          <label style="font-size:12px;font-weight:600;color:var(--t2);white-space:nowrap;">Rol base:</label>
+          <select class="fc" id="perm-rol-base" style="max-width:200px;">
+            <option value="auxiliar">Auxiliar</option>
+            <option value="contadora">Contador</option>
+            <option value="admin">Administrador</option>
+          </select>
+          <button onclick="_permAplicarRolBase()" class="btn btn-ghost" style="font-size:11px;white-space:nowrap;">
+            ↺ Cargar permisos del rol
+          </button>
+        </div>
+        <div id="perm-form-body"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;
+        padding:14px 24px;border-top:1px solid var(--border);">
+        <button class="btn btn-ghost" onclick="closeM('mPermisos')">Cancelar</button>
+        <button id="perm-btn-guardar" class="btn btn-pri" onclick="guardarPermisos()">
+          💾 Guardar permisos
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- /MODAL PERMISOS -->
+</body>
+ 
+</html>

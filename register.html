@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro | OppCartera</title>
+ 
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+ 
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/auth-shared.css">
+  <link rel="stylesheet" href="css/register.css">
+</head>
+<body>
+  <button class="auth-theme-btn" id="regThemeBtn" onclick="authToggleTema()" title="Cambiar modo">🌙</button>
+ 
+  <div class="register-box">
+ 
+    <!-- ── Logo ── -->
+    <div class="reg-logo">
+      <img id="regLogo" src="logo.png" alt="OppTech" style="height:70px;object-fit:contain;">
+    </div>
+    <div class="reg-sub">
+      <span style="font-family:'Outfit',sans-serif;font-weight:800;
+        font-size:17px;color:var(--t0);display:block;margin-bottom:4px;">
+        OppCartera
+      </span>
+      <span style="font-size:13px;font-weight:600;color:var(--teal);
+        letter-spacing:.2px;">
+        Crear nueva cuenta
+      </span>
+    </div>
+ 
+    <!-- ── Mensaje de error global ── -->
+    <div class="msg msg-err" id="msgErr"></div>
+ 
+    <!-- ── Formulario ── -->
+    <div id="formWrap">
+ 
+      <div class="fg">
+        <label class="flabel">Nombre completo</label>
+        <input class="fc" type="text" id="regNombre"
+          placeholder="Ej: María González"
+          autocomplete="name">
+      </div>
+ 
+      <div class="fg">
+        <label class="flabel">Correo electrónico</label>
+        <input class="fc" type="email" id="regEmail"
+          placeholder="usuario@empresa.com"
+          autocomplete="email">
+      </div>
+ 
+      <div class="fg">
+        <label class="flabel">Contraseña</label>
+        <div class="pass-wrap">
+          <input class="fc" type="password" id="regPass"
+            placeholder="Mínimo 8 caracteres"
+            autocomplete="new-password"
+            oninput="checkStrength(this.value)"
+            style="padding-right:38px;">
+          <button type="button" class="pass-toggle"
+            onclick="togglePass('regPass', this)"
+            title="Mostrar/ocultar">👁</button>
+        </div>
+        <div class="strength-bar" id="strengthBar">
+          <div class="strength-seg" id="seg1"></div>
+          <div class="strength-seg" id="seg2"></div>
+          <div class="strength-seg" id="seg3"></div>
+          <div class="strength-seg" id="seg4"></div>
+        </div>
+        <div class="strength-label" id="strengthLabel"></div>
+      </div>
+ 
+      <div class="fg">
+        <label class="flabel">Confirmar contraseña</label>
+        <div class="pass-wrap">
+          <input class="fc" type="password" id="regPass2"
+            placeholder="Repite la contraseña"
+            autocomplete="new-password"
+            style="padding-right:38px;">
+          <button type="button" class="pass-toggle"
+            onclick="togglePass('regPass2', this)"
+            title="Mostrar/ocultar">👁</button>
+        </div>
+      </div>
+ 
+      <hr class="divider">
+ 
+      <!-- ── Selección de rol ── -->
+      <div class="fg">
+        <label class="flabel">Rol en la empresa</label>
+        <div class="roles-grid" id="rolesGrid">
+ 
+          <label class="role-card" id="card-admin">
+            <input type="radio" name="rol" value="admin" onchange="onRolChange(this)">
+            <span class="role-icon">🛡️</span>
+            <span class="role-name">Admin</span>
+            <span class="role-desc">Acceso total y configuración</span>
+          </label>
+ 
+          <label class="role-card selected" id="card-contadora">
+            <input type="radio" name="rol" value="contadora" checked onchange="onRolChange(this)">
+            <span class="role-icon">📊</span>
+            <span class="role-name">Contadora</span>
+            <span class="role-desc">Gestión completa de cartera</span>
+          </label>
+ 
+          <label class="role-card" id="card-auxiliar">
+            <input type="radio" name="rol" value="auxiliar" onchange="onRolChange(this)">
+            <span class="role-icon">👤</span>
+            <span class="role-name">Auxiliar</span>
+            <span class="role-desc">Solo lectura y consultas</span>
+          </label>
+ 
+        </div>
+ 
+        <!-- Código de autorización (solo si elige Admin) -->
+        <div class="admin-code-wrap" id="adminCodeWrap">
+          <div style="margin-top:10px;">
+            <label class="flabel">🔐 Código de autorización admin</label>
+            <input class="fc" type="password" id="adminCode"
+              placeholder="Ingresa el código de admin">
+          </div>
+        </div>
+      </div>
+ 
+      <button class="reg-btn" id="regBtn" onclick="doRegister()">
+        <span class="btn-text">Crear cuenta</span>
+        <div class="spinner"></div>
+      </button>
+ 
+    </div>
+    <div class="reg-footer" style="margin-top:16px;">
+      ¿Ya tienes cuenta? <a href="index.html">Inicia sesión aquí</a>
+    </div>
+    <!-- /formWrap -->
+ 
+    <!-- ── Pantalla de éxito ── -->
+    <div class="success-screen" id="successScreen">
+      <span class="success-icon">✅</span>
+      <div class="success-title">¡Cuenta creada!</div>
+      <div class="success-msg" id="successMsg"></div>
+      <a class="go-login-btn" href="index.html">Ir al login →</a>
+    </div>
+ 
+  </div>
+  <!-- /register-box -->
+ 
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+  <script src="js/config.js"></script>
+ 
+  <!-- Lógica -->
+  <script src="js/register.js"></script>
+ 
+  <script src="js/auth-pages.js"></script>
+</body>
+</html>
